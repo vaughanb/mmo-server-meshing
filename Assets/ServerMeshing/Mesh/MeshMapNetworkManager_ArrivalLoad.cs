@@ -55,7 +55,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         /// <summary>
         /// The kit's MapNetworkManager.LoadPlayerCharacterEntityRelatesData for a handoff arrival, with the retry
-        /// described at the top of this file. Kept in step with the kit (OpenMMORPG v1.6.8, the tail after the storage load included).
+        /// described at the top of this file. Kept in step with the kit (OpenMMORPG v1.6.9, the tail after the storage load included).
         /// </summary>
         private async UniTask LoadArrivalRelatesData(long connectionId, BasePlayerCharacterEntity playerCharacterEntity, string userId, string accessToken)
         {

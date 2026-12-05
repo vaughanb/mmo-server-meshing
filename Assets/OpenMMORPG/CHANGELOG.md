@@ -3,6 +3,90 @@
 What changed in each release of Open MMORPG, newest first. To update, use
 **Tools > Open MMORPG > Update > Check for Updates**, or import the new package over your project.
 
+## 1.6.9 (2026-12-04)
+
+Includes everything from 1.6.0 to 1.6.8. The 1.6.8 release was withdrawn to add this changelog,
+and 1.6.9 is the same kit with it. Rebuild your servers and clients. On HDRP, reinstall the HDRP
+content from **Tools > Open MMORPG > Install > Render Pipeline Content**: several HDRP scripts and
+the `01Home-Singleplayer` scene changed.
+
+**Unity 6.0 LTS is now the oldest supported version** (it was 6000.3). The kit's own code compiles
+with no errors and no obsolete or analyzer warnings from Unity 6.0 to 6.7, and on Unity 7.0 alpha,
+under URP and HDRP.
+
+- **Saves have a new format.** Singleplayer and LAN games save with the kit's own network
+  serialisers instead of `BinaryFormatter`, which Unity 7 doesn't have. A save goes through a
+  temporary file, so a crash mid-save keeps the old one, and a save from a build with other
+  serialisation defines is refused with a message instead of misread. Unity 6 still reads old
+  saves and converts them at the next save. Unity 7 skips them with a warning. Older versions of
+  the kit can't read the new saves.
+- **The project settings archive changed.** `DynamicsManager.asset` is re-saved in a format Unity
+  6.7 reads without a warning, and `ProjectSettings.asset` no longer has Android Round and Legacy
+  icons, which 6.7 doesn't support. Importing the archive again is optional, and it replaces the
+  files you tick.
+
+Newer Unity versions:
+
+- **Unity 7 compiles the kit.** Besides the saves, the server-only database code is kept out of
+  Unity, and LiteNetLib's upstream project file moved to `Upstream~`, so Unity 7 no longer builds
+  it. If a project was opened in Unity 7 with an earlier version, delete
+  `Assets/OpenMMORPG/ThirdParty/LiteNetLibManager/Plugins/LiteNetLib/obj`.
+- **Statics on Unity 6.7.** Every kit type with static fields is marked `[AutoStaticsCleanup]` or
+  `[NoAutoStaticsCleanup]`, so Play mode works with domain reload off, 6.7's default for new
+  projects, and the UAL0010 and UAL0013 warnings are gone. Editors before 6.5 get stand-ins that
+  do nothing. The bundled UniTask, ZString and LiteNetLib keep their statics.
+- **No import warnings from the kit's files** from Unity 6.4 to 7.0:
+  - 84 demo models used Unity's legacy external materials, which logged hundreds of warnings. They
+    now remap the same materials.
+  - The two prop shaders say `FallBack Off`. A shader with both `UsePass` and a fallback warns on
+    import.
+  - Five xNode textures and `OwningCharacterAudioListener.prefab` are re-saved in a newer format.
+  - ZString's nullable and ref-safety warnings on Unity 7 are switched off in its `csc.rsp`.
+- **Unity's analyzer warnings** from 6.5 on are cleared from the kit's code. Checks for
+  `UNITY_EDITOR || DEVELOPMENT_BUILD` are now `DEBUG`.
+- **Demo builds on 6.7** no longer warn about Read/Write or pre-baked collision. The demo's
+  collider, skinned and terrain detail meshes and its detail textures are readable, and its
+  collider models pre-bake triangle collision. Clients using the demo models keep about 20 MB more
+  mesh data in memory. Servers keep what they did.
+- **Import Project Settings keeps the render pipeline.** On Unity 7 the archive's Quality levels
+  left a new URP project on the Built-in pipeline, and a demo server build then listed billions of
+  shader variants. The import now makes the project's pipeline the Graphics default when that
+  happens, and the Welcome window offers the demo's pipeline when URP is installed but unused.
+- **Build Demo Map Server** checks for a render pipeline first, and a cancelled or failed build no
+  longer starts a second one.
+- **The Render Pipeline Content window** recognises the URP content after Unity 6.7 or 7 upgrades
+  its materials. It used to open by itself and say the content wasn't installed.
+- **A UI shown before its `Awake` stays shown.** Unity 7 runs `Awake` in another order, and the
+  singleplayer home screen came up empty.
+- On Unity 7 the editor no longer accepts self-signed certificates for `wss://`.
+
+Demo:
+
+- **A title screen** opens both home scenes, with Play, Settings and Quit. Quit is hidden in web
+  builds. The Exit buttons on the server list, register and character list screens are now Back
+  buttons that return to the title.
+- **The kit offers to add the demo's scenes to the scene list Play uses**: from the Welcome
+  window, when Play is pressed in a demo scene, and from
+  **Tools > Open MMORPG > Demo > Add Demo Scenes to Scene List**. Before, playing
+  `00Init-Singleplayer` in a new project stopped with "couldn't be loaded". A scene that won't load
+  is now logged instead of throwing.
+- **Missing tags and layers are reported** in the Welcome window, when Play is pressed in a demo
+  scene, and after the settings import. Before, Play logged hundreds of "Tag: ... is not defined"
+  errors.
+- **The Shadows setting works** under URP and HDRP. It set `QualitySettings.shadows`, which only
+  the Built-in pipeline reads. On Unity 7, URP's shadow distance and cascades are set through a
+  `ShadowsVolumeOverride`.
+- `00Init` no longer logs a false "did not prove that it has this deployment's `serverSecret`"
+  error at start. Requests to the database now wait for the proof.
+- Chat history keeps recording after a game is left or the client disconnects.
+- The Kit Updater announces and selects only official releases, not pre-releases.
+
+For custom code:
+
+- `ShadowsSetting` has its own enum in place of `ShadowQuality`, with the same values.
+- `UIMinimapRenderer._markersPool` is keyed by `RectTransform`.
+- `ClientConfig` is `[Serializable]`, so a `ClientConfigData` asset can hold a config.
+
 ## 1.5.3 (2026-12-01)
 
 Rebuild your servers and clients. Project settings, the demo and the HDRP content are unchanged.

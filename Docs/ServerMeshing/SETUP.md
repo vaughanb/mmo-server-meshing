@@ -49,9 +49,9 @@ right for a sandbox where towns can appear anywhere.
 ## 3. Prerequisites
 
 - The add-on folder `Assets/ServerMeshing/` (it compiles into the game assembly; no asmdef needed).
-- OpenMMORPG v1.6.8 (2026-12-04) or later (DESIGN.md 1.61; up to 0.98.1 the add-on needed v1.3.0). Since 1.61 it calls
+- OpenMMORPG v1.6.9 (2026-12-04) or later (DESIGN.md 1.61; up to 0.98.1 the add-on needed v1.3.0). Since 1.61 it calls
   what the kit added after v1.3.0: the storage handlers' `RemovePlayerStorage` and `RemoveGuildStorage` (1.5.3), the
-  login's `WithRequestLimit` (1.5.1) and `GenericUtils.FindObjects` (1.6.0), and it is compiled against v1.6.8 only.
+  login's `WithRequestLimit` (1.5.1) and `GenericUtils.FindObjects` (1.6.0), and it is compiled against v1.6.9 only.
   That kit carries all eight kit changes the add-on relies on
   (DESIGN.md §17, [upstream/README.md](upstream/README.md)): patches 0001-0004 (an owner-change movement fix,
   frame-granular request waits, a virtual `IsWatched()` on the monster activity component, a protected pending-spawn
@@ -1025,7 +1025,7 @@ with a hand-written `README.md` and `screenshot.png`; `Addons/README.md` has the
 
 - the add-on (`Assets/ServerMeshing/Mesh`, runtime and Editor) with this guide, DESIGN.md and MULTIHOST.md under
   `Documentation/`, and the top-level README. The spike notes, the upstream patch series and the raw capacity table stay
-  in the repository. Import it into any project that has OpenMMORPG installed (v1.6.8 or later from DESIGN 1.61,
+  in the repository. Import it into any project that has OpenMMORPG installed (v1.6.9 or later from DESIGN 1.61,
   v1.3.0 or later for 0.98.1 and before: §3), then follow §4.
 
 The test rig is not in the package (since 0.96.0; 0.93.0-0.95.0 carried it): `Assets/ServerMeshing/TestMap` (the two

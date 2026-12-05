@@ -248,7 +248,7 @@ Where the work stands, how to get it running on another machine, and what is lef
     is sent as a container, its building-only rotation and receiver-only age listed, and the grid is shaped to
     `LayerCount` arrays of columns × rows before it is written. `MeshMessageBranchTests` round-trips every `GhostKind`
     by hand. No message changed.
-37. **The add-on on OpenMMORPG v1.6.8 (DESIGN 1.61, not released).** The kit copy is v1.6.8. The kit's fixes that the
+37. **The add-on on OpenMMORPG v1.6.9 (DESIGN 1.61, not released).** The kit copy is v1.6.9. The kit's fixes that the
     add-on's own copies of kit code had missed are in: the trade and duel request rules, the vending sale across a
     line (an item duplication), the guild storage reservation and the storages a cell never forgot, the login's
     request limit on `SelectCharacter`. The rig gives every server one `serverSecret` and lifts the login's cap and
@@ -531,13 +531,13 @@ Where the work stands, how to get it running on another machine, and what is lef
    patrols ±12 m at z 513; a bot from the build stands at (−3, 517) with `MESH_TRACE_OBSERVED=1`
    (`-meshAutoMode stand -meshWalkX -3 -meshWalkZ 517`). Read its `MeshRemote` lines as well as `MeshObserved`: the
    stall trace follows only characters within 30 m, so a character sent to a garbage position never shows there.
-4. **The kit copy is OpenMMORPG v1.6.8 (ae5afebac) since 1.61** (it was `master` at 493df35fc, the v1.3.0 release, from 1.33).
+4. **The kit copy is OpenMMORPG v1.6.9 (9a491d0cd) since 1.61** (it was `master` at 493df35fc, the v1.3.0 release, from 1.33).
    CE-14 is upstream (PR 28) and no `MESH-EDIT` marker is left. The released package (0.98.1) names v1.3.0 as its minimum;
-   the code since 1.61 needs v1.6.8, and the next release must say so. The copy also carries 0011 (1.55:
+   the code since 1.61 needs v1.6.9, and the next release must say so. The copy also carries 0011 (1.55:
    the seated-character switch, off by default), not upstream yet and not used by the add-on. A later sync is a three-way
    merge, not a copy (`upstream/README.md`).
 5. **The rig regression** is run on the paths a change reaches, not in full (the user's choice, 2026-11-02). On the
-   code of 1.61 (kit v1.6.8, Unity 6000.3.29f1, 2026-12-04): `trade` 82, `market` 84, `social` 70, `chest` 50, `splitcentral` 161, and `trade` 82 with `--topology split`. On the
+   code of 1.61 (kit v1.6.9, Unity 6000.3.29f1, 2026-12-04): `trade` 82, `market` 84, `social` 70, `chest` 50, `splitcentral` 161, and `trade` 82 with `--topology split`. On the
    code of 1.58: `seam` 58 and `seamcold` 54 checks. On the code of 1.57: `chest` 50 checks. On the code of 1.54: `tradestep` 65, `buystep` 61, `salestep` 61, `mailstep` 64, `tradecrash` 66, `buycrash` 61,
    `salecrash` 62, `tradestop` 66, `buystop` 61, `salestop` 62, `vendleave` 60, `trade` 82, `market` 84, `social` 70,
    `splitvend` 116 and `sleephold` 55 checks. On the code of 1.53: `vendleave` 60, `buystop` 61, `salestop` 62, `sleephold` 55, `trade` 82 and `tradestop` 66 checks. On the
