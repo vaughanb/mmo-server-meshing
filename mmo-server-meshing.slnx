@@ -1,6 +1,7 @@
 ﻿<Solution>
   <Project Path="UnityEditorUtilsEditor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="AudioManager.csproj" />
   <Project Path="LiteNetLibManager.csproj" />
   <Project Path="CameraAndInput.csproj" />
   <Project Path="UniTask.csproj" />
@@ -9,22 +10,23 @@
   <Project Path="Siccity.SerializableCallback.csproj" />
   <Project Path="AddressableAssetToolsEditor.csproj" />
   <Project Path="UnityEditorUtils.csproj" />
+  <Project Path="OpenMMORPG.KitUpdater.Editor.csproj" />
   <Project Path="LiteNetLib.csproj" />
   <Project Path="SerializationSurrogates.csproj" />
   <Project Path="UniTask.Linq.csproj" />
   <Project Path="UniTask.Editor.csproj" />
+  <Project Path="OpenMMORPG.KitUpdater.Tests.csproj" />
+  <Project Path="LiteNetLibManager.Tests.csproj" />
   <Project Path="UpdateManager.csproj" />
   <Project Path="XNode.csproj" />
-  <Project Path="LiteNetLibManager.Tests.csproj" />
   <Project Path="ZString.csproj" />
-  <Project Path="AudioManager.csproj" />
   <Project Path="XNodeEditor.csproj" />
   <Project Path="Siccity.SerializableCallback.Editor.csproj" />
-  <Project Path="UniTask.TextMeshPro.csproj" />
   <Project Path="DevExtension.csproj" />
+  <Project Path="UniTask.Addressables.csproj" />
+  <Project Path="UniTask.TextMeshPro.csproj" />
   <Project Path="UniTask.DOTween.csproj" />
   <Project Path="LiteNetLibManagerEditor.csproj" />
   <Project Path="UnityRestClient.csproj" />
   <Project Path="Bezi.Editor.csproj" />
-  <Project Path="UniTask.Addressables.csproj" />
 </Solution>
