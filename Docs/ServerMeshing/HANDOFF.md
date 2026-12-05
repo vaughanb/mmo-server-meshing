@@ -1,7 +1,7 @@
-# Handoff — 2026-12-04
+# Handoff — 2026-12-05
 
 Where the work stands, how to get it running on another machine, and what is left. The design record
-([DESIGN.md](DESIGN.md), version 1.61) has the full reasoning and measurements; this note is the short path in.
+([DESIGN.md](DESIGN.md), version 1.62) has the full reasoning and measurements; this note is the short path in.
 
 ## What was done
 
@@ -248,7 +248,11 @@ Where the work stands, how to get it running on another machine, and what is lef
     is sent as a container, its building-only rotation and receiver-only age listed, and the grid is shaped to
     `LayerCount` arrays of columns × rows before it is written. `MeshMessageBranchTests` round-trips every `GhostKind`
     by hand. No message changed.
-37. **The add-on on OpenMMORPG v1.6.9 (DESIGN 1.61, not released).** The kit copy is v1.6.9. The kit's fixes that the
+38. **Release 0.99.0 (DESIGN 1.62).** The package requires OpenMMORPG v1.6.9 and says what the kit now asks of every
+    server (the `serverSecret`). It was imported into a scratch project holding only the kit's v1.6.9 tag: 0 compiler
+    errors, and the Setup window's Validate and every Fix ran on the kit's demo as on v1.3.0 (105 of 106 ok, the map
+    layout left to the user). Published as a pull request to open-mmorpg/open-mmorpg-addons for the user's review.
+37. **The add-on on OpenMMORPG v1.6.9 (DESIGN 1.61, package 0.99.0).** The kit copy is v1.6.9. The kit's fixes that the
     add-on's own copies of kit code had missed are in: the trade and duel request rules, the vending sale across a
     line (an item duplication), the guild storage reservation and the storages a cell never forgot, the login's
     request limit on `SelectCharacter`. The rig gives every server one `serverSecret` and lifts the login's cap and
@@ -532,8 +536,8 @@ Where the work stands, how to get it running on another machine, and what is lef
    (`-meshAutoMode stand -meshWalkX -3 -meshWalkZ 517`). Read its `MeshRemote` lines as well as `MeshObserved`: the
    stall trace follows only characters within 30 m, so a character sent to a garbage position never shows there.
 4. **The kit copy is OpenMMORPG v1.6.9 (9a491d0cd) since 1.61** (it was `master` at 493df35fc, the v1.3.0 release, from 1.33).
-   CE-14 is upstream (PR 28) and no `MESH-EDIT` marker is left. The released package (0.98.1) names v1.3.0 as its minimum;
-   the code since 1.61 needs v1.6.9, and the next release must say so. The copy also carries 0011 (1.55:
+   CE-14 is upstream (PR 28) and no `MESH-EDIT` marker is left. Package 0.99.0 names v1.6.9 as its minimum (0.98.1 and before:
+   v1.3.0). The copy also carries 0011 (1.55:
    the seated-character switch, off by default), not upstream yet and not used by the add-on. A later sync is a three-way
    merge, not a copy (`upstream/README.md`).
 5. **The rig regression** is run on the paths a change reaches, not in full (the user's choice, 2026-11-02). On the

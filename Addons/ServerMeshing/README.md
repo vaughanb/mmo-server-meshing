@@ -29,7 +29,8 @@ OpenMMORPG since **v1.1.4**; the add-on needs a newer kit than that (see Require
 - Ten cells over two maps are exercised by the regression harness of the [test rig](#the-test-rig) in the source
   repository: 52 scenarios, among them dynamic cells, trades, shops and mail across a line, crash recovery and a
   three-hour soak. The last full run on one machine was on 0.97.31's code; each later change ran the scenarios it
-  reaches. Across two machines the dynamic scenarios last ran on 0.90's code and the soak on 0.92's. Before that the
+  reaches (0.99.0, on OpenMMORPG v1.6.9: trades, shops, invitations and chests across a line, and a central restart
+  with the central, database and spawner as their own processes). Across two machines the dynamic scenarios last ran on 0.90's code and the soak on 0.92's. Before that the
   harness had 35 scenarios,
   twenty-two of them dynamic cells (two run with links on demand, one
   is the operator's `unfreeze` of a family a central restart left frozen, and one a three-hour soak of automatic splits
@@ -38,7 +39,13 @@ OpenMMORPG since **v1.1.4**; the add-on needs a newer kit than that (see Require
 
 ## Requirements
 
-- **OpenMMORPG v1.3.0** (2026-10-30) or later, the first release with client migration (v1.2.1 does not have it).
+- **OpenMMORPG v1.6.9** (2026-12-04) or later. Up to 0.98.1 the add-on needed v1.3.0; from 0.99.0 it calls what the
+  kit added since (the storage handlers' `RemovePlayerStorage` and `RemoveGuildStorage`, the login's request limit,
+  `GenericUtils.FindObjects`) and does not compile on an older kit. 0.99.0 was built and tested on v1.6.9. A kit from
+  1.5.1 on starts no server without the deployment's `serverSecret` (16 or more characters, the same for every
+  server, in the environment or `Config/serverConfig.json`): the central, the database manager, every map spawner
+  and every cell need it, on every machine, and the machines' clocks must be within 60 s of each other
+  (`Documentation/SETUP.md` §4.5, `Documentation/MULTIHOST.md` §2).
   That kit has everything the add-on relies on:
   - the eight kit changes, upstream patches 0001-0008: an owner-change movement fix, frame-granular request waits, a
     virtual `IsWatched()` on the monster activity component, a protected pending-spawn dictionary on the map manager
@@ -53,13 +60,13 @@ OpenMMORPG since **v1.1.4**; the add-on needs a newer kit than that (see Require
     0.94.0 used the dictionaries and do not compile on v1.1.4 (`no suitable method found to override` on
     `ApplyAttack`, `ApplySkillUsing` and `ApplyReceiveDamage`);
   - client migration ([open-mmorpg/OpenMMORPG#28](https://github.com/open-mmorpg/OpenMMORPG/pull/28)): `MigrateClient` and kept objects in
-    LiteNetLibManager, which every crossing runs on. The add-on does not compile without it. 0.98.0 was built and tested
-    on v1.3.0 (`master` at 493df35fc).
+    LiteNetLibManager, which every crossing runs on. The add-on does not compile without it (v1.3.0 was the first
+    release with it).
 - The scripting define `DISABLE_ADDRESSABLES` on the Windows/Mac/Linux and Dedicated Server targets. The kit's
   **Tools ▸ Open MMORPG ▸ Install ▸ Import Project Settings** (a step of its own install) sets both. Without it the
   add-on does not compile, and the Setup window, which checks the define on every target later, is part of what does
   not compile: add it by hand first (`Documentation/SETUP.md` §3).
-- Unity 6000.3 or newer, matching the kit.
+- Unity 6000.3 or newer (0.99.0 was tested on 6000.3.29f1). The kit itself supports Unity 6.0 LTS from 1.6; the add-on has not been run there. From 0.99.0 it no longer calls `GetInstanceID` or the `Find` calls Unity 6.4 marks obsolete.
 - Your map scenes in the build settings and your map infos in the game database.
 
 ## Usage
