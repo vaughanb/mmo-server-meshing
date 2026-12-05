@@ -46,7 +46,9 @@ Shader "Hidden/OpenMMORPG/Demo/Terrain Detail Wind"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include_with_pragmas "Packages/com.unity.render-pipelines.core/ShaderLibrary/FoveatedRenderingKeywords.hlsl"
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            // URP 17.1+ declares fog keywords through ShaderLibrary/Fog.hlsl, which URP 17.0 (Unity 6.0) lacks.
+            // With its default config that file is exactly this pragma, so the shader declares it directly.
+            #pragma multi_compile_fog
 
             // -------------------------------------
             // Unity defined keywords
@@ -108,7 +110,19 @@ Shader "Hidden/OpenMMORPG/Demo/Terrain Detail Wind"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "DemoWindFoliage.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GBufferOutput.hlsl"
+            // Unity 6.1's URP replaced UnityGBuffer.hlsl (now deprecated) with GBufferOutput.hlsl and renamed
+            // the output struct and packing function. Unity 6.0 has only the old ones.
+            // (UNITY_VERSION is major*10000 + minor*100 + patch. Only plain includes are switched here:
+            // pragmas pulled in through a conditional #include_with_pragmas are dropped on Unity 6.3+.)
+            #if UNITY_VERSION >= 60000100
+                #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GBufferOutput.hlsl"
+                #define DEMO_GBUFFER_OUTPUT GBufferFragOutput
+                #define DEMO_PACK_GBUFFERS(surfaceData, inputData, color) PackGBuffersSurfaceData(surfaceData, inputData, color)
+            #else
+                #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/UnityGBuffer.hlsl"
+                #define DEMO_GBUFFER_OUTPUT FragmentOutput
+                #define DEMO_PACK_GBUFFERS(surfaceData, inputData, color) SurfaceDataToGbuffer(surfaceData, inputData, color, kLightingInvalid)
+            #endif
 
             TEXTURE2D(_MainTex);       SAMPLER(sampler_MainTex);
             float4 _MainTex_ST;
@@ -183,7 +197,7 @@ Shader "Hidden/OpenMMORPG/Demo/Terrain Detail Wind"
                 return output;
             }
 
-            GBufferFragOutput Frag(Varyings input)
+            DEMO_GBUFFER_OUTPUT Frag(Varyings input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -214,7 +228,7 @@ Shader "Hidden/OpenMMORPG/Demo/Terrain Detail Wind"
                 inputData.normalWS = input.NormalWS;
                 inputData.positionCS = input.PositionCS;
 
-                return PackGBuffersSurfaceData(surfaceData, inputData, color.rgb);
+                return DEMO_PACK_GBUFFERS(surfaceData, inputData, color.rgb);
             }
             ENDHLSL
         }

@@ -116,7 +116,7 @@ namespace MultiplayerARPG.MMO
                 return;
             }
 
-            if (HasStorageUser(userId, storageId))
+            if (!AddStorageUser(userId, storageId))
             {
                 result.InvokeError(new ResponseMoveItemFromStorageMessage()
                 {
@@ -124,32 +124,54 @@ namespace MultiplayerARPG.MMO
                 });
                 return;
             }
-            AddStorageUser(userId, storageId);
+            if (playerCharacterEntity != null)
+                playerCharacterEntity.IsUpdatingItems = true;
 
-            // Get items from storage
-            if (storageId.storageType == StorageType.Guild)
-            {
-                await MapNetworkManager.LoadStorageRoutine(storageId);
-            }
-            List<CharacterItem> storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
-
-            // Prepare storage data
-            Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
-            bool isLimitWeight = storage.weightLimit > 0;
-            bool isLimitSlot = storage.slotLimit > 0;
-            int weightLimit = storage.weightLimit;
-            int slotLimit = storage.slotLimit;
-            // Don't apply data to player character immediately, it should be saved properly before apply the data
+            List<CharacterItem> storageItems;
+            // What a guild's storage held when reading it reserved it for this request; null when nothing is reserved
+            List<CharacterItem> reservedStorageItems = null;
+            bool isLimitWeight;
+            bool isLimitSlot;
+            int weightLimit;
+            int slotLimit;
             PlayerCharacterData applyingPlayerCharacter = new PlayerCharacterData();
-            applyingPlayerCharacter = playerCharacter.CloneTo(
-                applyingPlayerCharacter, true, false, false,
-                false, false, true, true, false, false, false,
-                false, false, false, false, false);
             try
             {
+                // Get items from storage
+                // A guild's storage may have been changed in another map, and a player's is forgotten when they leave
+                if (storageId.storageType == StorageType.Guild || MapNetworkManager.IsPlayerStorageForgotten(storageId))
+                {
+                    if (!await MapNetworkManager.LoadStorageRoutine(storageId))
+                    {
+                        // Another request has the guild's storage, and kept it for as long as this one waited
+                        RemoveStorageUser(userId, storageId, playerCharacterEntity);
+                        result.InvokeError(new ResponseMoveItemFromStorageMessage()
+                        {
+                            message = UITextKeys.UI_ERROR_OTHER_GUILD_MEMBER_ACCESSING_STORAGE,
+                        });
+                        return;
+                    }
+                    // Reading a guild's storage reserved it for this request: every way out from here gives it back
+                    if (storageId.storageType == StorageType.Guild)
+                        reservedStorageItems = new List<CharacterItem>(GameInstance.ServerStorageHandlers.GetStorageItems(storageId));
+                }
+                storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
+
+                // Prepare storage data
+                Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
+                isLimitWeight = storage.weightLimit > 0;
+                isLimitSlot = storage.slotLimit > 0;
+                weightLimit = storage.weightLimit;
+                slotLimit = storage.slotLimit;
+                // Don't apply data to player character immediately, it should be saved properly before apply the data
+                applyingPlayerCharacter = playerCharacter.CloneTo(
+                    applyingPlayerCharacter, true, false, false,
+                    false, false, true, true, false, false, false,
+                    false, false, false, false, false);
                 if (!applyingPlayerCharacter.MoveItemFromStorage(storageId, isLimitWeight, weightLimit, isLimitSlot, slotLimit, storageItems, request.storageItemIndex, request.storageItemAmount, request.inventoryType, request.inventoryItemIndex, request.equipSlotIndexOrWeaponSet, out UITextKeys gameMessage))
                 {
-                    RemoveStorageUser(userId, storageId);
+                    await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                    RemoveStorageUser(userId, storageId, playerCharacterEntity);
                     result.InvokeError(new ResponseMoveItemFromStorageMessage()
                     {
                         message = gameMessage,
@@ -163,6 +185,7 @@ namespace MultiplayerARPG.MMO
                         StorageType = storageId.storageType,
                         StorageOwnerId = storageId.storageOwnerId,
                         StorageItems = storageItems,
+                        DeleteStorageReservation = reservedStorageItems != null,
                         CharacterId = applyingPlayerCharacter.Id,
                         SelectableWeaponSets = new List<EquipWeapons>(applyingPlayerCharacter.SelectableWeaponSets),
                         EquipItems = new List<CharacterItem>(applyingPlayerCharacter.EquipItems),
@@ -170,7 +193,8 @@ namespace MultiplayerARPG.MMO
                     });
                     if (updateResponse.IsError)
                     {
-                        RemoveStorageUser(userId, storageId);
+                        await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                        RemoveStorageUser(userId, storageId, playerCharacterEntity);
                         result.InvokeError(new ResponseMoveItemFromStorageMessage()
                         {
                             message = UITextKeys.UI_ERROR_INTERNAL_SERVER_ERROR,
@@ -183,7 +207,8 @@ namespace MultiplayerARPG.MMO
             {
                 Debug.LogError("Unable to move item from storage");
                 Debug.LogException(ex);
-                RemoveStorageUser(userId, storageId);
+                await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                RemoveStorageUser(userId, storageId, playerCharacterEntity);
                 result.InvokeError(new ResponseMoveItemFromStorageMessage()
                 {
                     message = UITextKeys.UI_ERROR_INTERNAL_SERVER_ERROR,
@@ -196,7 +221,7 @@ namespace MultiplayerARPG.MMO
             playerCharacter.SelectableWeaponSets = applyingPlayerCharacter.SelectableWeaponSets;
             GameInstance.ServerStorageHandlers.SetStorageItems(storageId, storageItems);
             GameInstance.ServerStorageHandlers.NotifyStorageItemsUpdated(request.storageType, request.storageOwnerId);
-            RemoveStorageUser(userId, storageId);
+            RemoveStorageUser(userId, storageId, playerCharacterEntity);
             result.InvokeSuccess(new ResponseMoveItemFromStorageMessage());
 #endif
             return;
@@ -237,7 +262,7 @@ namespace MultiplayerARPG.MMO
                 return;
             }
 
-            if (HasStorageUser(userId, storageId))
+            if (!AddStorageUser(userId, storageId))
             {
                 result.InvokeError(new ResponseMoveItemToStorageMessage()
                 {
@@ -245,32 +270,54 @@ namespace MultiplayerARPG.MMO
                 });
                 return;
             }
-            AddStorageUser(userId, storageId);
+            if (playerCharacterEntity != null)
+                playerCharacterEntity.IsUpdatingItems = true;
 
-            // Get items from storage
-            if (storageId.storageType == StorageType.Guild)
-            {
-                await MapNetworkManager.LoadStorageRoutine(storageId);
-            }
-            List<CharacterItem> storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
-
-            // Prepare storage data
-            Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
-            bool isLimitWeight = storage.weightLimit > 0;
-            bool isLimitSlot = storage.slotLimit > 0;
-            int weightLimit = storage.weightLimit;
-            int slotLimit = storage.slotLimit;
-            // Don't apply data to player character immediately, it should be saved properly before apply the data
+            List<CharacterItem> storageItems;
+            // What a guild's storage held when reading it reserved it for this request; null when nothing is reserved
+            List<CharacterItem> reservedStorageItems = null;
+            bool isLimitWeight;
+            bool isLimitSlot;
+            int weightLimit;
+            int slotLimit;
             PlayerCharacterData applyingPlayerCharacter = new PlayerCharacterData();
-            applyingPlayerCharacter = playerCharacter.CloneTo(
-                applyingPlayerCharacter, true, false, false,
-                false, false, true, true, false, false, false,
-                false, false, false, false, false);
             try
             {
+                // Get items from storage
+                // A guild's storage may have been changed in another map, and a player's is forgotten when they leave
+                if (storageId.storageType == StorageType.Guild || MapNetworkManager.IsPlayerStorageForgotten(storageId))
+                {
+                    if (!await MapNetworkManager.LoadStorageRoutine(storageId))
+                    {
+                        // Another request has the guild's storage, and kept it for as long as this one waited
+                        RemoveStorageUser(userId, storageId, playerCharacterEntity);
+                        result.InvokeError(new ResponseMoveItemToStorageMessage()
+                        {
+                            message = UITextKeys.UI_ERROR_OTHER_GUILD_MEMBER_ACCESSING_STORAGE,
+                        });
+                        return;
+                    }
+                    // Reading a guild's storage reserved it for this request: every way out from here gives it back
+                    if (storageId.storageType == StorageType.Guild)
+                        reservedStorageItems = new List<CharacterItem>(GameInstance.ServerStorageHandlers.GetStorageItems(storageId));
+                }
+                storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
+
+                // Prepare storage data
+                Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
+                isLimitWeight = storage.weightLimit > 0;
+                isLimitSlot = storage.slotLimit > 0;
+                weightLimit = storage.weightLimit;
+                slotLimit = storage.slotLimit;
+                // Don't apply data to player character immediately, it should be saved properly before apply the data
+                applyingPlayerCharacter = playerCharacter.CloneTo(
+                    applyingPlayerCharacter, true, false, false,
+                    false, false, true, true, false, false, false,
+                    false, false, false, false, false);
                 if (!applyingPlayerCharacter.MoveItemToStorage(storageId, isLimitWeight, weightLimit, isLimitSlot, slotLimit, storageItems, request.storageItemIndex, request.inventoryType, request.inventoryItemIndex, request.inventoryItemAmount, request.equipSlotIndexOrWeaponSet, out UITextKeys gameMessage))
                 {
-                    RemoveStorageUser(userId, storageId);
+                    await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                    RemoveStorageUser(userId, storageId, playerCharacterEntity);
                     result.InvokeError(new ResponseMoveItemToStorageMessage()
                     {
                         message = gameMessage,
@@ -284,6 +331,7 @@ namespace MultiplayerARPG.MMO
                         StorageType = storageId.storageType,
                         StorageOwnerId = storageId.storageOwnerId,
                         StorageItems = storageItems,
+                        DeleteStorageReservation = reservedStorageItems != null,
                         CharacterId = applyingPlayerCharacter.Id,
                         SelectableWeaponSets = new List<EquipWeapons>(applyingPlayerCharacter.SelectableWeaponSets),
                         EquipItems = new List<CharacterItem>(applyingPlayerCharacter.EquipItems),
@@ -291,7 +339,8 @@ namespace MultiplayerARPG.MMO
                     });
                     if (updateResponse.IsError)
                     {
-                        RemoveStorageUser(userId, storageId);
+                        await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                        RemoveStorageUser(userId, storageId, playerCharacterEntity);
                         result.InvokeError(new ResponseMoveItemToStorageMessage()
                         {
                             message = UITextKeys.UI_ERROR_INTERNAL_SERVER_ERROR,
@@ -304,7 +353,8 @@ namespace MultiplayerARPG.MMO
             {
                 Debug.LogError("Unable to move item to storage");
                 Debug.LogException(ex);
-                RemoveStorageUser(userId, storageId);
+                await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
+                RemoveStorageUser(userId, storageId, playerCharacterEntity);
                 result.InvokeError(new ResponseMoveItemToStorageMessage()
                 {
                     message = UITextKeys.UI_ERROR_INTERNAL_SERVER_ERROR,
@@ -317,7 +367,7 @@ namespace MultiplayerARPG.MMO
             playerCharacter.SelectableWeaponSets = applyingPlayerCharacter.SelectableWeaponSets;
             GameInstance.ServerStorageHandlers.SetStorageItems(storageId, storageItems);
             GameInstance.ServerStorageHandlers.NotifyStorageItemsUpdated(request.storageType, request.storageOwnerId);
-            RemoveStorageUser(userId, storageId);
+            RemoveStorageUser(userId, storageId, playerCharacterEntity);
             result.InvokeSuccess(new ResponseMoveItemToStorageMessage());
 #endif
         }
@@ -358,7 +408,7 @@ namespace MultiplayerARPG.MMO
                 return;
             }
 
-            if (HasStorageUser(userId, storageId))
+            if (!AddStorageUser(userId, storageId))
             {
                 result.InvokeError(new ResponseSwapOrMergeStorageItemMessage()
                 {
@@ -366,23 +416,41 @@ namespace MultiplayerARPG.MMO
                 });
                 return;
             }
-            AddStorageUser(userId, storageId);
 
-            // Get items from storage
-            if (storageId.storageType == StorageType.Guild)
-            {
-                await MapNetworkManager.LoadStorageRoutine(storageId);
-            }
-            List<CharacterItem> storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
-
-            // Prepare storage data
-            Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
-            bool isLimitSlot = storage.slotLimit > 0;
-            int slotLimit = storage.slotLimit;
+            List<CharacterItem> storageItems;
+            // What a guild's storage held when reading it reserved it for this request; null when nothing is reserved
+            List<CharacterItem> reservedStorageItems = null;
+            bool isLimitSlot;
+            int slotLimit;
             try
             {
+                // Get items from storage
+                // A guild's storage may have been changed in another map, and a player's is forgotten when they leave
+                if (storageId.storageType == StorageType.Guild || MapNetworkManager.IsPlayerStorageForgotten(storageId))
+                {
+                    if (!await MapNetworkManager.LoadStorageRoutine(storageId))
+                    {
+                        // Another request has the guild's storage, and kept it for as long as this one waited
+                        RemoveStorageUser(userId, storageId);
+                        result.InvokeError(new ResponseSwapOrMergeStorageItemMessage()
+                        {
+                            message = UITextKeys.UI_ERROR_OTHER_GUILD_MEMBER_ACCESSING_STORAGE,
+                        });
+                        return;
+                    }
+                    // Reading a guild's storage reserved it for this request: every way out from here gives it back
+                    if (storageId.storageType == StorageType.Guild)
+                        reservedStorageItems = new List<CharacterItem>(GameInstance.ServerStorageHandlers.GetStorageItems(storageId));
+                }
+                storageItems = GameInstance.ServerStorageHandlers.GetStorageItems(storageId);
+
+                // Prepare storage data
+                Storage storage = GameInstance.ServerStorageHandlers.GetStorage(storageId, out _);
+                isLimitSlot = storage.slotLimit > 0;
+                slotLimit = storage.slotLimit;
                 if (!playerCharacter.SwapOrMergeStorageItem(storageId, isLimitSlot, slotLimit, storageItems, fromIndex, toIndex, out UITextKeys gameMessage))
                 {
+                    await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
                     RemoveStorageUser(userId, storageId);
                     result.InvokeError(new ResponseSwapOrMergeStorageItemMessage()
                     {
@@ -397,9 +465,11 @@ namespace MultiplayerARPG.MMO
                         StorageType = storageId.storageType,
                         StorageOwnerId = storageId.storageOwnerId,
                         StorageItems = storageItems,
+                        DeleteStorageReservation = reservedStorageItems != null,
                     });
                     if (updateResponse.IsError)
                     {
+                        await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
                         RemoveStorageUser(userId, storageId);
                         result.InvokeError(new ResponseSwapOrMergeStorageItemMessage()
                         {
@@ -413,6 +483,7 @@ namespace MultiplayerARPG.MMO
             {
                 Debug.LogError("Unable to move item to storage");
                 Debug.LogException(ex);
+                await MapNetworkManager.ReleaseReservedStorage(storageId, reservedStorageItems);
                 RemoveStorageUser(userId, storageId);
                 result.InvokeError(new ResponseSwapOrMergeStorageItemMessage()
                 {
@@ -433,14 +504,15 @@ namespace MultiplayerARPG.MMO
         {
             if (!MapNetworkManager.storageUsers.TryGetValue(userId, out ConcurrentHashSet<StorageId> storageIds))
             {
-                storageIds = new ConcurrentHashSet<StorageId>();
-                MapNetworkManager.storageUsers.TryAdd(userId, storageIds);
+                storageIds = MapNetworkManager.storageUsers.GetOrAdd(userId, _ => new ConcurrentHashSet<StorageId>());
             }
             return storageIds.Add(storageId);
         }
 
-        private bool RemoveStorageUser(string userId, StorageId storageId)
+        private bool RemoveStorageUser(string userId, StorageId storageId, BasePlayerCharacterEntity entity = null)
         {
+            if (entity != null)
+                entity.IsUpdatingItems = false;
             if (!MapNetworkManager.storageUsers.TryGetValue(userId, out ConcurrentHashSet<StorageId> storageIds))
             {
                 return false;

@@ -1,11 +1,13 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Rendering;
 
 namespace Insthync.AudioManager
 {
-    public class AudioManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class AudioManager : MonoBehaviour
     {
         private static AudioManager s_singleton;
         public static AudioManager Singleton

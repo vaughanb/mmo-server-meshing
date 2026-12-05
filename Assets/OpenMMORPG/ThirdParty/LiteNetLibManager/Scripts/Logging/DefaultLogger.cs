@@ -3,9 +3,11 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LiteNetLibManager
 {
+    [NoAutoStaticsCleanup]
     public class DefaultLogger : ILogger
     {
         private readonly string _categoryName;
@@ -77,7 +79,7 @@ namespace LiteNetLibManager
                 builder.Append(message);
             string text = builder.ToString();
             bool debugging = _infoWriter == null;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             debugging = true;
 #endif
             if (debugging)
@@ -101,7 +103,7 @@ namespace LiteNetLibManager
                 builder.Append(message);
             string text = builder.ToString();
             bool debugging = _warnWriter == null;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             debugging = true;
 #endif
             if (debugging)
@@ -125,7 +127,7 @@ namespace LiteNetLibManager
                 builder.Append(message);
             string text = builder.ToString();
             bool debugging = _warnWriter == null;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             debugging = true;
 #endif
             if (debugging)

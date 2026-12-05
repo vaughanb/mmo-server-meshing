@@ -210,7 +210,7 @@ namespace MultiplayerARPG
             // asks for its track on arrival (a zero first gap), and a one-second throttle
             // would put up to a second of silence between walking in and the music starting.
             _nextListenerSearch = Time.time + 0.25f;
-            foreach (AudioListener listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            foreach (AudioListener listener in GenericUtils.FindObjects<AudioListener>())
             {
                 if (listener.isActiveAndEnabled)
                 {

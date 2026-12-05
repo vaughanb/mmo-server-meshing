@@ -24,6 +24,13 @@ SPAWNER_LOG_PREFIX = "Log_MapSpawn"
 SUMMARY = re.compile(r"Coordinator ([0-9a-f]+): Dynamic maps (.*); store (.*) \((\w+)\); broadcast (\S+)")
 
 
+# Kit 1.5.1: the login limits what one address may do (connections, logins, failures, registrations). This machine's
+# bots are loopback, which the kit exempts; the other machine's all share its one address, so the rig turns the
+# per-address limits off (0). The per-connection request limit stays.
+LOGIN_OPEN = ("-loginMaxConnectionsPerAddress", "0", "-loginMaxAttemptsPerAddress", "0", "-loginFailuresPerAddress", "0",
+              "-registerMaxAttemptsPerAddress", "0", "-registerMaxAccountsPerAddress", "0")
+
+
 def central_args(logs, scenario, lifetime):
     """The central process's arguments (the exe apart): database manager, central and login in one process, every port
     on the command line (the project's Config/serverConfig.json has other ports), its Unity log per lifetime."""
@@ -31,7 +38,7 @@ def central_args(logs, scenario, lifetime):
                           "-centralPort", str(PORTS["central"]), "-clusterPort", str(PORTS["cluster"]),
                           "-loginPort", str(PORTS["login"]),
                           "-databaseManagerAddress", ADDRESS, "-databaseManagerPort", str(PORTS["database"]),
-                          "-publicAddress", ADDRESS,
+                          "-publicAddress", ADDRESS] + list(LOGIN_OPEN) + [
                           "-logFile", f"{logs}/regress_{scenario}_central{lifetime}.log"]
 
 

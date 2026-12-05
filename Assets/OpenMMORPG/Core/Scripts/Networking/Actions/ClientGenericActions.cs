@@ -1,10 +1,12 @@
 ﻿using LiteNetLib;
 using LiteNetLibManager;
 using System.Net.Sockets;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
-    public static class ClientGenericActions
+    [AutoStaticsCleanup]
+    public static partial class ClientGenericActions
     {
         public static event System.Action onClientConnected;
         public static event System.Action onClientStopped;

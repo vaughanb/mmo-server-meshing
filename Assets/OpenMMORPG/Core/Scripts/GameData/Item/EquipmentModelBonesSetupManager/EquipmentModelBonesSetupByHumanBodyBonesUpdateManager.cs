@@ -4,12 +4,14 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Jobs;
 
 namespace MultiplayerARPG
 {
-    public class EquipmentModelBonesSetupByHumanBodyBonesUpdateManager : MonoBehaviour, IManagedLateUpdate
+    [AutoStaticsCleanup]
+    public partial class EquipmentModelBonesSetupByHumanBodyBonesUpdateManager : MonoBehaviour, IManagedLateUpdate
     {
         private static EquipmentModelBonesSetupByHumanBodyBonesUpdateManager _instance;
         public static EquipmentModelBonesSetupByHumanBodyBonesUpdateManager Instance => _instance != null ? _instance : (_instance = CreateInstance());

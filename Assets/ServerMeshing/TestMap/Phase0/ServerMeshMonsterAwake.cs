@@ -42,7 +42,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Monster awake error: " + error.Replace(ServerMeshNetStats.EnvironmentKey, EnvironmentKey) + "; no probe");
                 return;
             }
-            if (!on || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PlaceKey)) || FindFirstObjectByType<ServerMeshMonsterAwake>() != null)
+            if (!on || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PlaceKey)) || FindAnyObjectByType<ServerMeshMonsterAwake>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] MonsterAwake");
             DontDestroyOnLoad(go);
@@ -63,7 +63,7 @@ namespace MultiplayerARPG.MMO.Mesh
             if (Time.unscaledTimeAsDouble - _windowStart < WindowSeconds)
                 return;
             int alive = 0, awake = 0;
-            BaseMonsterCharacterEntity[] monsters = FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None);
+            BaseMonsterCharacterEntity[] monsters = GenericUtils.FindObjects<BaseMonsterCharacterEntity>();
             for (int i = 0; i < monsters.Length; ++i)
             {
                 BaseMonsterCharacterEntity monster = monsters[i];

@@ -1,7 +1,7 @@
 {
   "LoginAddress": "127.0.0.1",
   "LoginPort": 7500,
-  "loginMaxConnections": 4,
+  "loginMaxConnections": 2000,
   "MaxConcurrentRequest": 150,
   "centralAddress": "127.0.0.1",
   "centralPort": 6010,

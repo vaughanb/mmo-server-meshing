@@ -1,5 +1,8 @@
+using Unity.Scripting.LifecycleManagement;
+
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static partial class GameExtensionInstance
     {
         public static CharacterStatsDelegate onIncreaseCharacterStats;

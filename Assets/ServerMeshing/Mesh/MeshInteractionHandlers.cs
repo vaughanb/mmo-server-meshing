@@ -172,7 +172,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             NpcEntity best = null;
             float bestDistance = NpcMatchDistance * NpcMatchDistance;
-            foreach (NpcEntity npc in UnityEngine.Object.FindObjectsByType<NpcEntity>(FindObjectsSortMode.None))
+            foreach (NpcEntity npc in GenericUtils.FindObjects<NpcEntity>())
             {
                 if (assetHash != 0 && npc.Identity != null && npc.Identity.HashAssetId != assetHash)
                     continue;
@@ -254,8 +254,10 @@ namespace MultiplayerARPG.MMO.Mesh
 
     /// <summary>
     /// MeshServerStorageHandlers is the kit's storage handler with the bookkeeping a hop needs: what each connection has
-    /// open, so the handoff can carry it; a handoff's close left to the kit's own sweep, so the client's window stays; and
-    /// NotifyStorageItemsUpdated made safe for a storage nobody opened on this cell.
+    /// open, so the handoff can carry it, and a handoff's close left to the kit's own sweep, so the client's window stays.
+    /// The kit asks whether its storage handlers are its own MMOServerStorageHandlers before it forgets a storage nobody
+    /// here uses, and this wrapper is not one, so the mesh does that forgetting itself: ForgetPlayerStorage and
+    /// ForgetUnusedGuildStorages here, called from MeshMapNetworkManager_Interactions.
     /// </summary>
     public sealed class MeshServerStorageHandlers : IServerStorageHandlers
     {
@@ -267,7 +269,6 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private readonly IServerStorageHandlers _kit;
         private readonly Dictionary<long, List<Open>> _open = new Dictionary<long, List<Open>>();
-        private readonly HashSet<StorageId> _everOpened = new HashSet<StorageId>();
         private readonly Dictionary<long, List<MeshInteractionState.CarriedStorage>> _carried = new Dictionary<long, List<MeshInteractionState.CarriedStorage>>();
         private readonly HashSet<long> _handingOff = new HashSet<long>();
 
@@ -277,8 +278,49 @@ namespace MultiplayerARPG.MMO.Mesh
         }
 
         public IServerStorageHandlers Kit => _kit;
-        /// <summary>How many item updates were for a storage nobody opened here: each would have thrown in the kit.</summary>
-        public int Guarded { get; private set; }
+
+        /// <summary>
+        /// A player left this cell: their storage is forgotten, as the kit forgets it (it is loaded again when they
+        /// enter). False when the kit's handlers are not the ones which can forget.
+        /// </summary>
+        public bool ForgetPlayerStorage(string userId)
+        {
+#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+            if (_kit is MMOServerStorageHandlers kit)
+            {
+                kit.RemovePlayerStorage(userId);
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>
+        /// The kit's pass over the guild storages held here (MapNetworkManager.ForgetUnusedGuildStorages): one whose guild
+        /// has nobody on this cell, and which nothing is writing, is forgotten. The kit does not forget one somebody has
+        /// open. Returns how many went.
+        /// </summary>
+        public int ForgetUnusedGuildStorages(System.Func<StorageId, bool> isBusy, System.Func<int, bool> isGuildInUse)
+        {
+            int forgotten = 0;
+#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+            if (!(_kit is MMOServerStorageHandlers kit))
+                return 0;
+            // The keys of the kit's concurrent dictionary are a copy, so removing while going through them is safe
+            foreach (StorageId storageId in kit.GetAllStorageItems().Keys)
+            {
+                if (storageId.storageType != StorageType.Guild)
+                    continue;
+                if (isBusy != null && isBusy(storageId))
+                    continue;
+                if (!int.TryParse(storageId.storageOwnerId, out int guildId) || (isGuildInUse != null && isGuildInUse(guildId)))
+                    continue;
+                if (kit.RemoveGuildStorage(storageId))
+                    ++forgotten;
+            }
+#endif
+            return forgotten;
+        }
 
         /// <summary>The mesh, right before it unregisters a crossing character: the next CloseAllStorages for this connection is the handoff's.</summary>
         public void BeginHandoff(long connectionId)
@@ -320,7 +362,6 @@ namespace MultiplayerARPG.MMO.Mesh
             _kit.OpenStorage(connectionId, playerCharacter, storageEntity, storageId);
             if (!accepted)
                 return;
-            _everOpened.Add(storageId);
             if (!_open.TryGetValue(connectionId, out List<Open> list))
                 _open[connectionId] = list = new List<Open>();
             for (int i = 0; i < list.Count; ++i)
@@ -383,13 +424,8 @@ namespace MultiplayerARPG.MMO.Mesh
 
         public void NotifyStorageItemsUpdated(StorageType storageType, string storageOwnerId)
         {
-            if (!_everOpened.Contains(new StorageId(storageType, storageOwnerId)))
-            {
-                // The kit indexes its open-clients table here and throws for a storage nobody has opened on this cell,
-                // which leaves the mover in its storage users for good. Nobody is looking at it: nothing to notify.
-                Guarded++;
-                return;
-            }
+            // The kit (1.5.3 on) does nothing for a storage nobody has open here. It threw before, and this kept a set
+            // of every storage ever opened on the cell to guard it: a set which only grew.
             _kit.NotifyStorageItemsUpdated(storageType, storageOwnerId);
         }
 
@@ -397,7 +433,6 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             _kit.ClearStorage();
             _open.Clear();
-            _everOpened.Clear();
             _carried.Clear();
             _handingOff.Clear();
         }

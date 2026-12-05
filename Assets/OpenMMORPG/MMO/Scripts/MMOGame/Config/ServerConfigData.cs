@@ -11,6 +11,8 @@ namespace MultiplayerARPG.MMO
     [CreateAssetMenu(fileName = "ServerConfigData", menuName = "Create Server Config Data")]
     public partial class ServerConfigData : ScriptableObject
     {
+        // ServerConfig is read from Config/serverConfig.json; Unity cannot save its nullable fields.
+        [System.NonSerialized]
         public ServerConfig config;
 
 #if UNITY_EDITOR

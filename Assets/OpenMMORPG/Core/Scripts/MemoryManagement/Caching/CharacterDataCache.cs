@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using Unity.Profiling;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Pool;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class CharacterDataCache
     {
         private static ProfilerMarker s_profilerMarker = new ProfilerMarker("CharacterDataCache - GetCaches");

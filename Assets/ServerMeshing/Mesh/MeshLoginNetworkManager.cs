@@ -38,12 +38,14 @@ namespace MultiplayerARPG.MMO.Mesh
         [Tooltip("Slice 5: seconds a login waits for the central's layout coordinator to finish recovering (a restarted central adopting the cells' layout) before it routes; past it the layout as it stands routes.")]
         public float recoveryWaitSeconds = 15f;
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         protected override void RegisterMessages()
         {
             base.RegisterMessages();
-            // Same request type, our handler in front of the kit's (the registration table keeps the last one).
-            RegisterRequestToServer<RequestSelectCharacterMessage, ResponseSelectCharacterMessage>(MMORequestTypes.SelectCharacter, HandleRequestSelectCharacterByPosition);
+            // Same request type, our handler in front of the kit's (the registration table keeps the last one). The kit
+            // registers every login request behind its per-connection request limit, and registering over it would take
+            // the limit off this one: a selection reads the character past the cache and can wake a sleeping cell.
+            RegisterRequestToServer(MMORequestTypes.SelectCharacter, WithRequestLimit<RequestSelectCharacterMessage, ResponseSelectCharacterMessage>(HandleRequestSelectCharacterByPosition, () => new ResponseSelectCharacterMessage() { message = UITextKeys.UI_ERROR_TOO_MANY_REQUESTS }));
         }
 
         protected async UniTaskVoid HandleRequestSelectCharacterByPosition(RequestHandlerData requestHandler, RequestSelectCharacterMessage request, RequestProceedResultDelegate<ResponseSelectCharacterMessage> result)

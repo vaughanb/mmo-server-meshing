@@ -1,4 +1,5 @@
 using LiteNetLib;
+using LiteNetLibManager;
 using NUnit.Framework;
 
 namespace MultiplayerARPG.MMO.Mesh.Tests
@@ -17,6 +18,26 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
         {
             Assert.That(ServerMeshAutoClient.SessionLostLine("a (b)\nc {d}", 2), Is.EqualTo("Session lost (a [b] c [d]); re-login 2"));
             Assert.That(ServerMeshAutoClient.SessionLostLine(null, -1), Is.EqualTo("Session lost (unknown); re-login 0"));
+        }
+
+        [Test]
+        public void AfterLoginRefusal_TriesAgainWhatMayPass_AndRegistersOnlyAnUnknownAccount()
+        {
+            const int last = ServerMeshAutoClient.LoginAttempts;
+            // The flood limit, a busy server and a timeout say nothing about the account
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_TOO_MANY_REQUESTS, 1, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Retry));
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_SERVICE_NOT_AVAILABLE, 2, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Retry));
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Timeout, UITextKeys.NONE, last - 1, false), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Retry));
+            // ...and a flood limit that does not pass never becomes a registration
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_TOO_MANY_REQUESTS, last, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Fail));
+            // The server said the account is not there: the first login registers it, a re-login never does
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_INVALID_USERNAME_OR_PASSWORD, 1, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Register));
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_INVALID_USERNAME_OR_PASSWORD, 1, false), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Fail));
+            // No answer at all, to the end: as before, the first login tries to register
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Timeout, UITextKeys.NONE, last, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Register));
+            // Anything else is final
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_USER_BANNED, 1, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Fail));
+            Assert.That(ServerMeshAutoClient.AfterLoginRefusal(AckResponseCode.Error, UITextKeys.UI_ERROR_ALREADY_LOGGED_IN, 1, true), Is.EqualTo(ServerMeshAutoClient.LoginRefusal.Fail));
         }
 
         [Test]

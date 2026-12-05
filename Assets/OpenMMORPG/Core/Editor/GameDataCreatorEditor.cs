@@ -2,11 +2,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class GameDataCreatorEditor : EditorWindow
     {
         public static readonly HashSet<string> AssemblyNames = new HashSet<string>() { "Assembly-CSharp" };

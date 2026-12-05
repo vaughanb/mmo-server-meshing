@@ -20,7 +20,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(ENV_SERVER_ANIMATION)))
                 return;
-            if (FindFirstObjectByType<ServerMeshServerAnimation>() != null)
+            if (FindAnyObjectByType<ServerMeshServerAnimation>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] ServerAnimation");
             DontDestroyOnLoad(go);

@@ -1,10 +1,12 @@
 ﻿using Cysharp.Threading.Tasks;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class DefaultServerGuildHandlers : MonoBehaviour, IServerGuildHandlers
     {
         public static readonly ConcurrentDictionary<int, GuildData> Guilds = new ConcurrentDictionary<int, GuildData>();

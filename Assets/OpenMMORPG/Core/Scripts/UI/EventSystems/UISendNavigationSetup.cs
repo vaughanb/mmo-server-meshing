@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace MultiplayerARPG
 {
-    public class UISendNavigationSetup : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class UISendNavigationSetup : MonoBehaviour
     {
         internal static List<GameObject> EnabledComponents = new List<GameObject>();
         protected bool cannotFindEventSystem = false;

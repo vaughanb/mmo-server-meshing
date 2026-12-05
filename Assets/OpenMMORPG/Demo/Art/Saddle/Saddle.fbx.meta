@@ -3,12 +3,17 @@ guid: 8d31eddd450c43209cbb9953b939fcb9
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Saddle
+    second: {fileID: 2100000, guid: 84fa290484483134e8bfc3f88ea2d5b7, type: 2}
   materials:
     materialImportMode: 1
     materialName: 1
     materialSearch: 0
-    materialLocation: 0
+    materialLocation: 1
     searchTexturesGlobally: 0
   animations:
     legacyGenerateAnimations: 4

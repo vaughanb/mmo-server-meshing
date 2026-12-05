@@ -32,7 +32,7 @@ namespace MultiplayerARPG
         {
             if (characterModel == null)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Logging.LogWarning(ToString(), "Cannot find character model");
 #endif
                 return;

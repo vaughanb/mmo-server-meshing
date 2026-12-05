@@ -183,7 +183,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 name = hit.collider.name;
             }
             if (name != null) { dist = best; return true; }
-            foreach (HarvestableEntity he in FindObjectsByType<HarvestableEntity>(FindObjectsSortMode.None))
+            foreach (HarvestableEntity he in GenericUtils.FindObjects<HarvestableEntity>())
             {
                 if (he == null || !he.gameObject.activeInHierarchy) continue;
                 Vector3 d = he.EntityTransform.position - here; d.y = 0f;
@@ -296,10 +296,10 @@ namespace MultiplayerARPG.MMO.Mesh
                 gained = CountBagItems(self) - bagStart;
                 if (gained > 0) break;
                 HarvestableEntity target = null; float best = float.MaxValue;
-                foreach (HarvestableEntity he in FindObjectsByType<HarvestableEntity>(FindObjectsSortMode.None))
+                foreach (HarvestableEntity he in GenericUtils.FindObjects<HarvestableEntity>())
                 {
                     if (he == null || !he.gameObject.activeInHierarchy || he.IsDead() || he.EntityTransform.position.x < minX) continue;
-                    if (seen.Add(he.GetInstanceID())) LogInvariant($"harvest: node seen at {he.EntityTransform.position} hp={he.CurrentHp}/{he.MaxHp}");
+                    if (seen.Add(MeshObjectId.Of(he))) LogInvariant($"harvest: node seen at {he.EntityTransform.position} hp={he.CurrentHp}/{he.MaxHp}");
                     float d = Vector3.Distance(self.EntityTransform.position, he.EntityTransform.position);
                     if (d < best) { best = d; target = he; }
                 }
@@ -357,7 +357,7 @@ namespace MultiplayerARPG.MMO.Mesh
                     waitGainUntil = -1f; // no gain: try the nearest drop again, or another
                 }
                 ItemDropEntity target = null; float best = float.MaxValue;
-                foreach (ItemDropEntity drop in FindObjectsByType<ItemDropEntity>(FindObjectsSortMode.None))
+                foreach (ItemDropEntity drop in GenericUtils.FindObjects<ItemDropEntity>())
                 {
                     if (drop == null || !drop.gameObject.activeInHierarchy || drop.EntityTransform.position.x < minX) continue;
                     if (seen.Add(drop.ObjectId)) LogInvariant($"pickup: drop seen '{drop.EntityTitle}' at {drop.EntityTransform.position}");

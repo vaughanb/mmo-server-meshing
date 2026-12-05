@@ -1,13 +1,26 @@
 ﻿using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class ClientBankActions
     {
         public static event System.Action<ResponseHandlerData, AckResponseCode, ResponseDepositUserGoldMessage> onResponseDepositUserGold;
         public static event System.Action<ResponseHandlerData, AckResponseCode, ResponseWithdrawUserGoldMessage> onResponseWithdrawUserGold;
         public static event System.Action<ResponseHandlerData, AckResponseCode, ResponseDepositGuildGoldMessage> onResponseDepositGuildGold;
         public static event System.Action<ResponseHandlerData, AckResponseCode, ResponseWithdrawGuildGoldMessage> onResponseWithdrawGuildGold;
+
+        /// <summary>
+        /// Clears the handlers when Play starts, which a domain reload would otherwise do. Not [AutoStaticsCleanup]:
+        /// the cleanup Unity generates for it does not compile here, because it moves "using LiteNetLibManager;" into
+        /// the namespace, where LiteNetLibManager.AckResponseCode then looks inside the LiteNetLibManager class.
+        /// </summary>
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void CleanOnPlay()
+        {
+            Clean();
+        }
 
         public static void Clean()
         {

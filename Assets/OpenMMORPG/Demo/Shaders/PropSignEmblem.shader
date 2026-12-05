@@ -229,5 +229,6 @@ Shader "OpenMMORPG/Demo/Prop Sign (Emblem)"
         UsePass "Universal Render Pipeline/Lit/Meta"
     }
 
-    FallBack "Universal Render Pipeline/Lit"
+    // No fallback: see the same line in PropTrimVertexColor.shader.
+    FallBack Off
 }

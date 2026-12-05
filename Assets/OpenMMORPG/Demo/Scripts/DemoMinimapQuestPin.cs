@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.Demo
@@ -22,7 +23,8 @@ namespace MultiplayerARPG.Demo
     /// the minimap camera renders.
     /// </summary>
     [DisallowMultipleComponent]
-    public class DemoMinimapQuestPin : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class DemoMinimapQuestPin : MonoBehaviour
     {
         public NpcQuestIndicator indicator;
         [Tooltip("How far in from the minimap's edge a pinned marker sits, in metres. About " +

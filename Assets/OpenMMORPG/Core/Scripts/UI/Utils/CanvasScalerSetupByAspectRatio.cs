@@ -49,7 +49,7 @@ namespace UtilsComponents
         [ContextMenu("Find All Canvas Scaler And Set To List")]
         public void FindAllCanvasScalerAndSetToList()
         {
-            CanvasScaler[] result = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CanvasScaler[] result = MultiplayerARPG.GenericUtils.FindObjects<CanvasScaler>(FindObjectsInactive.Include);
             scalers.Clear();
             scalers.AddRange(result);
             EditorUtility.SetDirty(this);

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class NearbyEntityDetectorManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class NearbyEntityDetectorManager : MonoBehaviour
     {
         private static NearbyEntityDetectorManager _instance;
         public static NearbyEntityDetectorManager Instance => _instance != null ? _instance : (_instance = CreateInstance());

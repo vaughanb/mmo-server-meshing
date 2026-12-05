@@ -218,11 +218,23 @@ namespace Insthync.CameraAndInput
             CurrentAlpha = amount;
         }
 
+        /// <summary>
+        /// Every loaded config, active or not. Unity 6.4 deprecated the FindObjectsByType overloads that take a FindObjectsSortMode, and 6.3 has no others.
+        /// </summary>
+        public static MobileInputConfig[] FindAll()
+        {
+#if UNITY_6000_4_OR_NEWER
+            return FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include);
+#else
+            return FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#endif
+        }
+
 #if UNITY_EDITOR
         [ContextMenu("Set Default Position By Current Position To All Objects", false, 1000000)]
         public void SetDefaultPositionByCurrentPositionToAllObjects()
         {
-            var objs = FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var objs = FindAll();
             foreach (var obj in objs)
             {
                 obj.SetDefaultPositionByCurrentPosition();
@@ -232,7 +244,7 @@ namespace Insthync.CameraAndInput
         [ContextMenu("Set Default Scale By Current Scale To All Objects", false, 1000001)]
         public void SetDefaultScaleByCurrentScaleToAllObjects()
         {
-            var objs = FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var objs = FindAll();
             foreach (var obj in objs)
             {
                 obj.SetDefaultScaleByCurrentScale();
@@ -242,7 +254,7 @@ namespace Insthync.CameraAndInput
         [ContextMenu("Set Default Alpha By Current Alpha To All Objects", false, 1000002)]
         public void SetDefaultAlphaByCurrentAlphaToAllObjects()
         {
-            var objs = FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var objs = FindAll();
             foreach (var obj in objs)
             {
                 obj.SetDefaultAlphaByCurrentAlpha();

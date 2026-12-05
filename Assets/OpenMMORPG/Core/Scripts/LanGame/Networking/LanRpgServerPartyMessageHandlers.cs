@@ -1,9 +1,11 @@
 ﻿using Cysharp.Threading.Tasks;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class LanRpgServerPartyMessageHandlers : MonoBehaviour, IServerPartyMessageHandlers
     {
         public static int Id { get; set; }

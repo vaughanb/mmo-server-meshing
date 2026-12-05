@@ -23,7 +23,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ValidateUserLogin(RequestHandlerData requestHandler, DbRequestMessage<ValidateUserLoginReq> request, RequestProceedResultDelegate<ValidateUserLoginResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new ValidateUserLoginResp()
             {
                 UserId = await Database.ValidateUserLogin(request.Data.Username, request.Data.Password),
@@ -33,7 +33,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ValidateAccessToken(RequestHandlerData requestHandler, DbRequestMessage<ValidateAccessTokenReq> request, RequestProceedResultDelegate<ValidateAccessTokenResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new ValidateAccessTokenResp()
             {
                 IsPass = await ValidateAccessToken(request.Data.UserId, request.Data.AccessToken),
@@ -43,7 +43,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetUserLevel(RequestHandlerData requestHandler, DbRequestMessage<GetUserLevelReq> request, RequestProceedResultDelegate<GetUserLevelResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetUserLevelResp()
             {
                 UserLevel = await Database.GetUserLevel(request.Data.UserId),
@@ -53,7 +53,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetGold(RequestHandlerData requestHandler, DbRequestMessage<GetGoldReq> request, RequestProceedResultDelegate<GoldResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GoldResp()
             {
                 Gold = await GetGold(request.Data.UserId)
@@ -63,7 +63,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ChangeGold(RequestHandlerData requestHandler, DbRequestMessage<ChangeGoldReq> request, RequestProceedResultDelegate<GoldResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Update data to database
             int changedGold = await Database.ChangeGold(request.Data.UserId, request.Data.ChangeAmount);
             result.InvokeSuccess(new GoldResp()
@@ -75,7 +75,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetCash(RequestHandlerData requestHandler, DbRequestMessage<GetCashReq> request, RequestProceedResultDelegate<CashResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new CashResp()
             {
                 Cash = await GetCash(request.Data.UserId)
@@ -85,7 +85,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ChangeCash(RequestHandlerData requestHandler, DbRequestMessage<ChangeCashReq> request, RequestProceedResultDelegate<CashResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Update data to database
             int changedCash = await Database.ChangeCash(request.Data.UserId, request.Data.ChangeAmount);
             result.InvokeSuccess(new CashResp()
@@ -97,7 +97,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateAccessToken(RequestHandlerData requestHandler, DbRequestMessage<UpdateAccessTokenReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Update data to database
             await Database.UpdateAccessToken(request.Data.UserId, request.Data.AccessToken);
             result.InvokeSuccess(EmptyMessage.Value);
@@ -106,7 +106,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateUserLogin(RequestHandlerData requestHandler, DbRequestMessage<CreateUserLoginReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Insert new user login to database
             await Database.CreateUserLogin(request.Data.Username, request.Data.Password, request.Data.Email);
             result.InvokeSuccess(EmptyMessage.Value);
@@ -115,7 +115,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindUsername(RequestHandlerData requestHandler, DbRequestMessage<FindUsernameReq> request, RequestProceedResultDelegate<FindUsernameResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new FindUsernameResp()
             {
                 FoundAmount = await FindUsername(request.Data.Username),
@@ -125,7 +125,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateCharacter(RequestHandlerData requestHandler, DbRequestMessage<CreateCharacterReq> request, RequestProceedResultDelegate<CharacterResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PlayerCharacterData character = request.Data.CharacterData;
             if (_insertingCharacterNames.Contains(character.CharacterName))
             {
@@ -153,7 +153,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetCharacter(RequestHandlerData requestHandler, DbRequestMessage<GetCharacterReq> request, RequestProceedResultDelegate<CharacterResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new CharacterResp()
             {
                 CharacterData = await GetCharacterWithUserIdValidation(request.Data.CharacterId, request.Data.UserId),
@@ -163,7 +163,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetCharacters(RequestHandlerData requestHandler, DbRequestMessage<GetCharactersReq> request, RequestProceedResultDelegate<CharactersResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (TryGetCharactersByUserIdFromCache(request.Data.UserId, out List<PlayerCharacterData> cachedCharacters))
             {
                 result.InvokeSuccess(new CharactersResp()
@@ -176,6 +176,15 @@ namespace MultiplayerARPG.MMO
             List<PlayerCharacterData> characters = await Database.GetCharacters(request.Data.UserId);
             if (characters == null)
                 characters = new List<PlayerCharacterData>();
+            // The database is behind a character whose save is still waiting to be written, the cache has that one
+            for (int i = 0; i < characters.Count; ++i)
+            {
+                if (characters[i] == null || !IsCharacterSaveWaiting(characters[i].Id))
+                    continue;
+                DatabaseCacheResult<PlayerCharacterData> cachedCharacter = await DatabaseCache.GetPlayerCharacter(characters[i].Id);
+                if (cachedCharacter.HasValue)
+                    characters[i] = cachedCharacter.Value;
+            }
 
             SetCharactersByUserIdCache(request.Data.UserId, characters);
 
@@ -188,9 +197,12 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateCharacter(RequestHandlerData requestHandler, DbRequestMessage<UpdateCharacterReq> request, RequestProceedResultDelegate<CharacterResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (UseDeferredCharacterSaveScheduler)
             {
+                // A character which is not in the cache (it was never read, or it was removed for being idle) is read
+                // first, as it is below: the cache keeps the party and the guild it has over the ones of a save
+                await GetCharacter(request.Data.CharacterData.Id);
                 await UniTask.WhenAll(
                     DatabaseCache.SetPlayerCharacter(request.Data.CharacterData),
                     DatabaseCache.SetSummonBuffs(request.Data.CharacterData.Id, request.Data.SummonBuffs));
@@ -236,7 +248,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteCharacter(RequestHandlerData requestHandler, DbRequestMessage<DeleteCharacterReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PlayerCharacterData playerCharacter = await GetCharacter(request.Data.CharacterId);
             if (playerCharacter == null)
             {
@@ -262,7 +274,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindCharacterName(RequestHandlerData requestHandler, DbRequestMessage<FindCharacterNameReq> request, RequestProceedResultDelegate<FindCharacterNameResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new FindCharacterNameResp()
             {
                 FoundAmount = await FindCharacterName(request.Data.CharacterName),
@@ -272,7 +284,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindCharacters(RequestHandlerData requestHandler, DbRequestMessage<FindCharacterNameReq> request, RequestProceedResultDelegate<SocialCharactersResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new SocialCharactersResp()
             {
                 List = await Database.FindCharacters(request.Data.FinderId, request.Data.CharacterName, request.Data.Skip, request.Data.Limit)
@@ -282,7 +294,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateFriend(RequestHandlerData requestHandler, DbRequestMessage<CreateFriendReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.CreateFriend(request.Data.Character1Id, request.Data.Character2Id, request.Data.State);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -290,7 +302,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteFriend(RequestHandlerData requestHandler, DbRequestMessage<DeleteFriendReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.DeleteFriend(request.Data.Character1Id, request.Data.Character2Id);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -298,7 +310,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetFriends(RequestHandlerData requestHandler, DbRequestMessage<GetFriendsReq> request, RequestProceedResultDelegate<SocialCharactersResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new SocialCharactersResp()
             {
                 List = await Database.GetFriends(request.Data.CharacterId, request.Data.ReadById2, request.Data.State, request.Data.Skip, request.Data.Limit),
@@ -308,7 +320,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateBuilding(RequestHandlerData requestHandler, DbRequestMessage<CreateBuildingReq> request, RequestProceedResultDelegate<BuildingResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             BuildingSaveData building = request.Data.BuildingData;
             // Insert data to database
             await Database.CreateBuilding(request.Data.ChannelId, request.Data.MapName, building);
@@ -323,7 +335,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateBuilding(RequestHandlerData requestHandler, DbRequestMessage<UpdateBuildingReq> request, RequestProceedResultDelegate<BuildingResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Update data to database
             await Database.UpdateBuilding(request.Data.ChannelId, request.Data.MapName, request.Data.BuildingData);
             // Cache building data
@@ -337,7 +349,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteBuilding(RequestHandlerData requestHandler, DbRequestMessage<DeleteBuildingReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Remove data from cache
             await DatabaseCache.RemoveBuilding(request.Data.ChannelId, request.Data.MapName, request.Data.BuildingId);
             // Remove data from database
@@ -348,7 +360,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetBuildings(RequestHandlerData requestHandler, DbRequestMessage<GetBuildingsReq> request, RequestProceedResultDelegate<BuildingsResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new BuildingsResp()
             {
                 List = await GetBuildings(request.Data.ChannelId, request.Data.MapName),
@@ -358,7 +370,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateParty(RequestHandlerData requestHandler, DbRequestMessage<CreatePartyReq> request, RequestProceedResultDelegate<PartyResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Insert to database
             int partyId = await Database.CreateParty(request.Data.ShareExp, request.Data.ShareItem, request.Data.LeaderCharacterId);
             PartyData party = new PartyData(partyId, request.Data.ShareExp, request.Data.ShareItem, request.Data.LeaderCharacterId);
@@ -376,7 +388,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateParty(RequestHandlerData requestHandler, DbRequestMessage<UpdatePartyReq> request, RequestProceedResultDelegate<PartyResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PartyData party = await GetParty(request.Data.PartyId);
             if (party == null)
             {
@@ -400,7 +412,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdatePartyLeader(RequestHandlerData requestHandler, DbRequestMessage<UpdatePartyLeaderReq> request, RequestProceedResultDelegate<PartyResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PartyData party = await GetParty(request.Data.PartyId);
             if (party == null)
             {
@@ -424,7 +436,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteParty(RequestHandlerData requestHandler, DbRequestMessage<DeletePartyReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Remove data from database
             await Database.DeleteParty(request.Data.PartyId);
             // Remove data from cache
@@ -435,7 +447,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateCharacterParty(RequestHandlerData requestHandler, DbRequestMessage<UpdateCharacterPartyReq> request, RequestProceedResultDelegate<PartyResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PartyData party = await GetParty(request.Data.PartyId);
             if (party == null)
             {
@@ -463,7 +475,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ClearCharacterParty(RequestHandlerData requestHandler, DbRequestMessage<ClearCharacterPartyReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PlayerCharacterData character = await GetCharacter(request.Data.CharacterId);
             if (character == null)
             {
@@ -490,7 +502,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetParty(RequestHandlerData requestHandler, DbRequestMessage<GetPartyReq> request, RequestProceedResultDelegate<PartyResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (request.Data.ForceClearCache)
                 await DatabaseCache.RemoveParty(request.Data.PartyId);
             result.InvokeSuccess(new PartyResp()
@@ -502,7 +514,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateGuild(RequestHandlerData requestHandler, DbRequestMessage<CreateGuildReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (_insertingGuildNames.Contains(request.Data.GuildName))
             {
                 result.InvokeError(new GuildResp());
@@ -534,7 +546,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildLeader(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildLeaderReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -558,7 +570,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildMessage(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildMessageReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -582,7 +594,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildMessage2(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildMessageReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -606,7 +618,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildScore(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildScoreReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -630,7 +642,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildOptions(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildOptionsReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -654,7 +666,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildAutoAcceptRequests(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildAutoAcceptRequestsReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -678,7 +690,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildRank(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildRankReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -702,7 +714,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildRole(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildRoleReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -726,7 +738,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildMemberRole(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildMemberRoleReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -750,7 +762,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteGuild(RequestHandlerData requestHandler, DbRequestMessage<DeleteGuildReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Remove data from database
             await Database.DeleteGuild(request.Data.GuildId);
             // Remove data from cache
@@ -761,7 +773,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateCharacterGuild(RequestHandlerData requestHandler, DbRequestMessage<UpdateCharacterGuildReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -789,7 +801,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ClearCharacterGuild(RequestHandlerData requestHandler, DbRequestMessage<ClearCharacterGuildReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             PlayerCharacterData character = await GetCharacter(request.Data.CharacterId);
             if (character == null)
             {
@@ -816,7 +828,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindGuildName(RequestHandlerData requestHandler, DbRequestMessage<FindGuildNameReq> request, RequestProceedResultDelegate<FindGuildNameResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new FindGuildNameResp()
             {
                 FoundAmount = await FindGuildName(request.Data.GuildName),
@@ -826,7 +838,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetGuild(RequestHandlerData requestHandler, DbRequestMessage<GetGuildReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (request.Data.ForceClearCache)
                 await DatabaseCache.RemoveGuild(request.Data.GuildId);
             result.InvokeSuccess(new GuildResp()
@@ -838,7 +850,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid IncreaseGuildExp(RequestHandlerData requestHandler, DbRequestMessage<IncreaseGuildExpReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -862,7 +874,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid AddGuildSkill(RequestHandlerData requestHandler, DbRequestMessage<AddGuildSkillReq> request, RequestProceedResultDelegate<GuildResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -893,7 +905,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetGuildGold(RequestHandlerData requestHandler, DbRequestMessage<GetGuildGoldReq> request, RequestProceedResultDelegate<GuildGoldResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             GuildData guild = await GetGuild(request.Data.GuildId);
             if (guild == null)
             {
@@ -912,12 +924,12 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ChangeGuildGold(RequestHandlerData requestHandler, DbRequestMessage<ChangeGuildGoldReq> request, RequestProceedResultDelegate<GuildGoldResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Update data to database
             int changedGuildGold = await Database.ChangeGuildGold(request.Data.GuildId, request.Data.ChangeAmount);
             // Cache the data, it will be used later
             DatabaseCacheResult<GuildData> getGuildResult = await DatabaseCache.GetGuild(request.Data.GuildId);
-            if (getGuildResult.HasValue)
+            if (changedGuildGold >= 0 && getGuildResult.HasValue)
             {
                 GuildData guildData = getGuildResult.Value;
                 guildData.gold = changedGuildGold;
@@ -932,7 +944,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetStorageItems(RequestHandlerData requestHandler, DbRequestMessage<GetStorageItemsReq> request, RequestProceedResultDelegate<GetStorageItemsResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (request.Data.StorageType == StorageType.Guild)
             {
                 if (await Database.FindReservedStorage(request.Data.StorageType, request.Data.StorageOwnerId) > 0)
@@ -954,7 +966,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateStorageItems(RequestHandlerData requestHandler, DbRequestMessage<UpdateStorageItemsReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (request.Data.DeleteStorageReservation)
             {
                 // Delete reserver
@@ -970,7 +982,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateStorageAndCharacterItems(RequestHandlerData requestHandler, DbRequestMessage<UpdateStorageAndCharacterItemsReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (request.Data.DeleteStorageReservation)
             {
                 // Delete reserver
@@ -997,7 +1009,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteAllReservedStorage(RequestHandlerData requestHandler, DbRequestMessage<EmptyMessage> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.DeleteAllReservedStorage();
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1005,7 +1017,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid MailList(RequestHandlerData requestHandler, DbRequestMessage<MailListReq> request, RequestProceedResultDelegate<MailListResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new MailListResp()
             {
                 List = await Database.MailList(request.Data.UserId, request.Data.OnlyNewMails)
@@ -1015,7 +1027,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateReadMailState(RequestHandlerData requestHandler, DbRequestMessage<UpdateReadMailStateReq> request, RequestProceedResultDelegate<UpdateReadMailStateResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             long updated = await Database.UpdateReadMailState(request.Data.MailId, request.Data.UserId);
             if (updated <= 0)
             {
@@ -1034,7 +1046,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateClaimMailItemsState(RequestHandlerData requestHandler, DbRequestMessage<UpdateClaimMailItemsStateReq> request, RequestProceedResultDelegate<UpdateClaimMailItemsStateResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             long updated = await Database.UpdateClaimMailItemsState(request.Data.MailId, request.Data.UserId);
             if (updated <= 0)
             {
@@ -1053,7 +1065,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateDeleteMailState(RequestHandlerData requestHandler, DbRequestMessage<UpdateDeleteMailStateReq> request, RequestProceedResultDelegate<UpdateDeleteMailStateResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             long updated = await Database.UpdateDeleteMailState(request.Data.MailId, request.Data.UserId);
             if (updated <= 0)
             {
@@ -1069,7 +1081,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid SendMail(RequestHandlerData requestHandler, DbRequestMessage<SendMailReq> request, RequestProceedResultDelegate<SendMailResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             Mail mail = request.Data.Mail;
             if (string.IsNullOrEmpty(mail.ReceiverId))
             {
@@ -1094,7 +1106,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetMail(RequestHandlerData requestHandler, DbRequestMessage<GetMailReq> request, RequestProceedResultDelegate<GetMailResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetMailResp()
             {
                 Mail = await Database.GetMail(request.Data.MailId, request.Data.UserId),
@@ -1104,7 +1116,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetMailNotification(RequestHandlerData requestHandler, DbRequestMessage<GetMailNotificationReq> request, RequestProceedResultDelegate<GetMailNotificationResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetMailNotificationResp()
             {
                 NotificationCount = await Database.GetMailNotification(request.Data.UserId),
@@ -1114,7 +1126,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetIdByCharacterName(RequestHandlerData requestHandler, DbRequestMessage<GetIdByCharacterNameReq> request, RequestProceedResultDelegate<GetIdByCharacterNameResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetIdByCharacterNameResp()
             {
                 Id = await Database.GetIdByCharacterName(request.Data.CharacterName),
@@ -1124,7 +1136,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetUserIdByCharacterName(RequestHandlerData requestHandler, DbRequestMessage<GetUserIdByCharacterNameReq> request, RequestProceedResultDelegate<GetUserIdByCharacterNameResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetUserIdByCharacterNameResp()
             {
                 UserId = await Database.GetUserIdByCharacterName(request.Data.CharacterName),
@@ -1134,7 +1146,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetUserUnbanTime(RequestHandlerData requestHandler, DbRequestMessage<GetUserUnbanTimeReq> request, RequestProceedResultDelegate<GetUserUnbanTimeResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             long unbanTime = await Database.GetUserUnbanTime(request.Data.UserId);
             result.InvokeSuccess(new GetUserUnbanTimeResp()
             {
@@ -1145,7 +1157,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid SetUserUnbanTimeByCharacterName(RequestHandlerData requestHandler, DbRequestMessage<SetUserUnbanTimeByCharacterNameReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.SetUserUnbanTimeByCharacterName(request.Data.CharacterName, request.Data.UnbanTime);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1153,7 +1165,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid SetCharacterUnmuteTimeByName(RequestHandlerData requestHandler, DbRequestMessage<SetCharacterUnmuteTimeByNameReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.SetCharacterUnmuteTimeByName(request.Data.CharacterName, request.Data.UnmuteTime);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1161,7 +1173,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetSummonBuffs(RequestHandlerData requestHandler, DbRequestMessage<GetSummonBuffsReq> request, RequestProceedResultDelegate<GetSummonBuffsResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetSummonBuffsResp()
             {
                 SummonBuffs = await Database.GetSummonBuffs(request.Data.CharacterId),
@@ -1171,7 +1183,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindEmail(RequestHandlerData requestHandler, DbRequestMessage<FindEmailReq> request, RequestProceedResultDelegate<FindEmailResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new FindEmailResp()
             {
                 FoundAmount = await FindEmail(request.Data.Email),
@@ -1181,7 +1193,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid ValidateEmailVerification(RequestHandlerData requestHandler, DbRequestMessage<ValidateEmailVerificationReq> request, RequestProceedResultDelegate<ValidateEmailVerificationResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new ValidateEmailVerificationResp()
             {
                 IsPass = await Database.ValidateEmailVerification(request.Data.UserId),
@@ -1191,7 +1203,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetFriendRequestNotification(RequestHandlerData requestHandler, DbRequestMessage<GetFriendRequestNotificationReq> request, RequestProceedResultDelegate<GetFriendRequestNotificationResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetFriendRequestNotificationResp()
             {
                 NotificationCount = await Database.GetFriendRequestNotification(request.Data.CharacterId),
@@ -1201,7 +1213,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateUserCount(RequestHandlerData requestHandler, DbRequestMessage<UpdateUserCountReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.UpdateUserCount(request.Data.UserCount);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1209,7 +1221,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetSocialCharacter(RequestHandlerData requestHandler, DbRequestMessage<GetSocialCharacterReq> request, RequestProceedResultDelegate<SocialCharacterResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new SocialCharacterResp()
             {
                 SocialCharacterData = await GetSocialCharacter(request.Data.CharacterId),
@@ -1219,7 +1231,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid FindGuilds(RequestHandlerData requestHandler, DbRequestMessage<FindGuildNameReq> request, RequestProceedResultDelegate<GuildsResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GuildsResp()
             {
                 List = await Database.FindGuilds(request.Data.FinderId, request.Data.GuildName, request.Data.Skip, request.Data.Limit)
@@ -1229,7 +1241,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid CreateGuildRequest(RequestHandlerData requestHandler, DbRequestMessage<CreateGuildRequestReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.CreateGuildRequest(request.Data.GuildId, request.Data.RequesterId);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1237,7 +1249,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid DeleteGuildRequest(RequestHandlerData requestHandler, DbRequestMessage<DeleteGuildRequestReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.DeleteGuildRequest(request.Data.GuildId, request.Data.RequesterId);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
@@ -1245,7 +1257,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetGuildRequests(RequestHandlerData requestHandler, DbRequestMessage<GetGuildRequestsReq> request, RequestProceedResultDelegate<SocialCharactersResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new SocialCharactersResp()
             {
                 List = await Database.GetGuildRequests(request.Data.GuildId, request.Data.Skip, request.Data.Limit)
@@ -1255,7 +1267,7 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid GetGuildRequestNotification(RequestHandlerData requestHandler, DbRequestMessage<GetGuildRequestNotificationReq> request, RequestProceedResultDelegate<GetGuildRequestNotificationResp> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new GetGuildRequestNotificationResp()
             {
                 NotificationCount = await Database.GetGuildRequestsNotification(request.Data.GuildId),
@@ -1265,13 +1277,13 @@ namespace MultiplayerARPG.MMO
 
         protected async UniTaskVoid UpdateGuildMemberCount(RequestHandlerData requestHandler, DbRequestMessage<UpdateGuildMemberCountReq> request, RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await Database.UpdateGuildMemberCount(request.Data.GuildId, request.Data.MaxGuildMember);
             result.InvokeSuccess(EmptyMessage.Value);
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         protected async UniTask<bool> ValidateAccessToken(string userId, string accessToken)
         {
             return await Database.ValidateAccessToken(userId, accessToken);

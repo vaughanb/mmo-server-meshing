@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using Insthync.AddressableAssetTools;
 using LiteNetLib.Utils;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,7 @@ using UnityEngine.Serialization;
 
 namespace LiteNetLibManager
 {
+    [NoAutoStaticsCleanup]
     public class LiteNetLibAssets : MonoBehaviour
     {
         public const string TAG_NULL = "A?";
@@ -150,7 +152,11 @@ namespace LiteNetLibManager
         public void RegisterSpawnPoints()
         {
             SpawnPoints.Clear();
+#if UNITY_6000_4_OR_NEWER
+            SpawnPoints.AddRange(FindObjectsByType<LiteNetLibSpawnPoint>());
+#else
             SpawnPoints.AddRange(FindObjectsByType<LiteNetLibSpawnPoint>(FindObjectsSortMode.None));
+#endif
         }
 
         public async UniTask RegisterPrefabs()

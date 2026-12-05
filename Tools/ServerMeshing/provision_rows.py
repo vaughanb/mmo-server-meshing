@@ -5,6 +5,7 @@ provision_burst (step 9's burst rows) build on it, and provision re-exports ever
 import or opens Config/mySqlConfig.json before db_connect is called.
 Unit tests: python -m unittest discover -s Tools/ServerMeshing -p "test_*.py" (test_provision)
 """
+import base64
 import hashlib
 import json
 import os
@@ -129,6 +130,32 @@ def generate_hash_id(text):
 def hashed_password(password):
     """hashed_password is what DefaultDatabaseUserLogin stores: lowercase hex MD5 of the UTF-8 text (the kit sets no salt)."""
     return hashlib.md5(password.encode("utf-8")).hexdigest()
+
+
+def password_matches(stored, password):
+    """Whether the kit would accept `password` for a stored hash (DefaultDatabaseUserLogin.VerifyPassword, no salt
+    prefix): the MD5 the rig writes, or what the kit (1.5.1 on) replaces it with at the account's next login,
+    PBKDF2-HMAC-SHA512 as "p3$rounds$salt$hash" ("p2$salt$hash" at 210,000 rounds, "p1$" at 100,000)."""
+    if not stored:
+        return False
+    if stored[:3] not in ("p3$", "p2$", "p1$"):
+        return stored.lower() == hashed_password(password)
+    parts = stored[3:].split("$")
+    try:
+        if stored.startswith("p3$"):
+            if len(parts) != 3:
+                return False
+            rounds, salt, expected = int(parts[0]), base64.b64decode(parts[1]), base64.b64decode(parts[2])
+        else:
+            if len(parts) != 2:
+                return False
+            rounds = 210000 if stored.startswith("p2$") else 100000
+            salt, expected = base64.b64decode(parts[0]), base64.b64decode(parts[1])
+    except ValueError:
+        return False
+    if rounds < 1 or len(salt) < 8 or not expected:
+        return False
+    return hashlib.pbkdf2_hmac("sha512", password.encode("utf-8"), salt, rounds, len(expected)) == expected
 
 
 def new_id():

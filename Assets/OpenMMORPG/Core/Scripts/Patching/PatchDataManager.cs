@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if !DISABLE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
@@ -10,6 +11,7 @@ using UnityEngine.AddressableAssets;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class PatchDataManager
     {
         public const string KEY_PATCHING = "__PATCHING";

@@ -6,6 +6,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.Build.Profile;
 #endif
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace MultiplayerARPG.Demo.EditorTools
 {
@@ -39,8 +40,57 @@ namespace MultiplayerARPG.Demo.EditorTools
             BuildDemoMapServer(false);
         }
 
+        /// <summary>
+        /// Whether every Quality level renders with a pipeline asset, its own or the project's default. On one that
+        /// doesn't, a build can't use the pipeline's settings to skip shader variants. The URP terrain shader's
+        /// variants alone then take Unity 7 hours and tens of gigabytes to list, though the server keeps none.
+        /// </summary>
+        internal static bool EveryQualityLevelHasAPipeline()
+        {
+            if (GraphicsSettings.defaultRenderPipeline != null)
+                return true;
+            int levels = QualitySettings.names.Length;
+            for (int i = 0; i < levels; ++i)
+            {
+                if (QualitySettings.GetRenderPipelineAssetAt(i) == null)
+                    return false;
+            }
+            return levels > 0;
+        }
+
+        /// <summary>
+        /// Before a server build, makes sure the project has a render pipeline (see <see cref="EveryQualityLevelHasAPipeline"/>),
+        /// offering the demo's. False if it hasn't and the build should not start.
+        /// </summary>
+        private static bool EnsureRenderPipeline(bool silent)
+        {
+            if (EveryQualityLevelHasAPipeline())
+                return true;
+            const string problem = "This project has no default render pipeline asset (Project Settings > Graphics), and " +
+                                   "not every Quality level has one. A server build without one can run for hours and use " +
+                                   "tens of gigabytes of memory on URP's shaders.";
+            if (silent || AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(DemoWelcomeWindow.RenderPipelinePath) == null)
+            {
+                Debug.LogError("[Open MMORPG] Didn't build the Demo Map Server. " + problem +
+                               " Set a default render pipeline asset first.");
+                if (!silent)
+                    EditorUtility.DisplayDialog("No Render Pipeline", problem + "\n\nSet a default render pipeline asset first.", "OK");
+                return false;
+            }
+            if (!EditorUtility.DisplayDialog("No Render Pipeline",
+                    problem + "\n\nUse the demo's URP asset? It becomes the project's default, and each Quality level " +
+                    "gets one, as with Use Demo Render Pipeline in the Welcome window.",
+                    "Use It and Build", "Cancel"))
+                return false;
+            DemoWelcomeWindow.ApplyDemoPipeline();
+            return EveryQualityLevelHasAPipeline();
+        }
+
         public static bool BuildDemoMapServer(bool silent = false)
         {
+            if (!EnsureRenderPipeline(silent))
+                return false;
+
             string fullExePath = GetServerBuildFullPath();
             string buildDir = Path.GetDirectoryName(fullExePath);
 
@@ -73,8 +123,9 @@ namespace MultiplayerARPG.Demo.EditorTools
             }
 #endif
 
-            // Fallback if profile build was not used or failed
-            if (report == null || report.summary.result != BuildResult.Succeeded)
+            // Fallback only if the profile couldn't be used. A profile build that ran and failed, or was cancelled,
+            // isn't followed by another build.
+            if (report == null)
             {
                 Debug.Log($"[Open MMORPG] Building Demo Map Server using standalone player fallback to: {fullExePath}");
                 var playerOptions = new BuildPlayerOptions
@@ -100,6 +151,10 @@ namespace MultiplayerARPG.Demo.EditorTools
                         $"The Demo Map Server has been successfully built to:\n\n{fullExePath}\n\nYou can now open '00Init' and press Play to experience the demo!",
                         "OK");
                 }
+            }
+            else if (report != null && report.summary.result == BuildResult.Cancelled)
+            {
+                Debug.Log("[Open MMORPG] The Demo Map Server build was cancelled.");
             }
             else
             {

@@ -9,13 +9,13 @@ namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>DemoMesh8kStartMap starts every new character on startMap at the map's start position.</summary>
     public sealed class DemoMesh8kStartMap : MonoBehaviour
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         , ILoginServerDataManager
 #endif
     {
         public BaseMapInfo startMap;
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private readonly DefaultLoginServerDataManager _kit = new DefaultLoginServerDataManager();
 
         public string GenerateCharacterId() => _kit.GenerateCharacterId();

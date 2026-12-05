@@ -32,7 +32,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 _nextBoardTry = now + 0.5f;
                 VehicleEntity nearest = null;
                 float best = boardReach;
-                foreach (VehicleEntity vehicle in FindObjectsByType<VehicleEntity>(FindObjectsSortMode.None))
+                foreach (VehicleEntity vehicle in GenericUtils.FindObjects<VehicleEntity>())
                 {
                     if (vehicle == null || vehicle.Identity == null || !vehicle.HasDriver || !vehicle.IsSeatAvailable(boardSeat))
                         continue;

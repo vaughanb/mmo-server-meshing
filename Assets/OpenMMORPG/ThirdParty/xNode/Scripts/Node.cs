@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace XNode {
@@ -23,6 +24,7 @@ namespace XNode {
     /// </code>
     /// </example>
     [Serializable]
+    [NoAutoStaticsCleanup]
     public abstract class Node : ScriptableObject {
         /// <summary> Used by <see cref="InputAttribute"/> and <see cref="OutputAttribute"/> to determine when to display the field value associated with a <see cref="NodePort"/> </summary>
         public enum ShowBackingValue {

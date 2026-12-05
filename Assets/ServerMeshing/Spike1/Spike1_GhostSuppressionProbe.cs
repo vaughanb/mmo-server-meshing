@@ -94,7 +94,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private BaseGameEntity FindNearestMonster()
         {
-            BaseMonsterCharacterEntity[] monsters = FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None);
+            BaseMonsterCharacterEntity[] monsters = GenericUtils.FindObjects<BaseMonsterCharacterEntity>();
             BaseGameEntity best = null;
             float bestSqr = float.MaxValue;
             Vector3 here = transform.position;

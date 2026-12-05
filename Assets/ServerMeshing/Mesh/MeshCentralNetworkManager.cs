@@ -112,7 +112,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.Log("Mesh", $"Sleeping cells ON: awake rings {awakeRings}, sleep after {sleepAfterSeconds:0} s; cells start on demand");
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void OnStartServer()
         {
             base.OnStartServer();   // starts the cluster server, then awaits (the rest of the kit's start runs later)

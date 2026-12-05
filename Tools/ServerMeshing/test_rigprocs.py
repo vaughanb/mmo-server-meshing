@@ -17,6 +17,13 @@ class ArgumentTests(unittest.TestCase):
         self.assertEqual(args[args.index("-logFile") + 1], f"{LOGS}/regress_splitcentral_central2.log")
         self.assertNotIn("-startMapSpawnServer", args)
 
+    def test_central_args_turn_the_logins_per_address_limits_off(self):
+        args = rigprocs.central_args(LOGS, "splitcentral", 1)
+        for flag in ("-loginMaxConnectionsPerAddress", "-loginMaxAttemptsPerAddress", "-loginFailuresPerAddress",
+                     "-registerMaxAttemptsPerAddress", "-registerMaxAccountsPerAddress"):
+            self.assertEqual(args[args.index(flag) + 1], "0", flag)
+        self.assertNotIn("-loginMaxRequestsPerConnection", args)   # the per-connection limit stays
+
     def test_spawner_args_pass_the_maps_as_one_pipe_separated_token(self):
         args = rigprocs.spawner_args(EXE, LOGS, "splitcentral")
         self.assertIn("-startMapSpawnServer", args)

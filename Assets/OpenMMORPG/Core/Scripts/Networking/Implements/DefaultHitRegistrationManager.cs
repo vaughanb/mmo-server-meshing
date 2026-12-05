@@ -1,14 +1,18 @@
 using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class DefaultHitRegistrationManager : MonoBehaviour, IHitRegistrationManager
     {
         public const int MAX_VALIDATE_QUEUE_SIZE = 16;
 
         public float hitValidationBuffer = 2f;
+        [Tooltip("Extra reach allowed on top of the damage info's max hit distance (lag).")]
+        public float hitRangeBuffer = 8f;
         protected GameObject _hitBoxObject;
         protected Transform _hitBoxTransform;
 
@@ -29,17 +33,36 @@ namespace MultiplayerARPG
                 Destroy(_hitBoxObject);
         }
 
-        private void AppendValidatingData(uint objectId, string id, HitValidateData hitValidateData)
+        private void AppendValidatingData(BaseGameEntity attacker, string id, HitValidateData hitValidateData)
         {
+            uint objectId = attacker.ObjectId;
             Queue<string> removingQueue;
             if (!s_removingQueues.TryGetValue(objectId, out removingQueue))
+            {
                 s_removingQueues[objectId] = removingQueue = new Queue<string>();
+                // Object IDs are not reused, so nothing else ever removes a despawned attacker's data
+                attacker.onNetworkDestroy -= OnAttackerNetworkDestroy;
+                attacker.onNetworkDestroy += OnAttackerNetworkDestroy;
+            }
             while (removingQueue.Count >= MAX_VALIDATE_QUEUE_SIZE)
             {
                 s_validatingHits.Remove(removingQueue.Dequeue());
             }
             removingQueue.Enqueue(id);
             s_validatingHits[id] = hitValidateData;
+        }
+
+        private static void OnAttackerNetworkDestroy(BaseGameEntity attacker, byte reasons)
+        {
+            attacker.onNetworkDestroy -= OnAttackerNetworkDestroy;
+            uint objectId = attacker.ObjectId;
+            if (!s_removingQueues.TryGetValue(objectId, out Queue<string> removingQueue))
+                return;
+            foreach (string id in removingQueue)
+            {
+                s_validatingHits.Remove(id);
+            }
+            s_removingQueues.Remove(objectId);
         }
 
         public HitValidateData GetHitValidateData(BaseGameEntity attacker, int simulateSeed)
@@ -57,6 +80,7 @@ namespace MultiplayerARPG
             if (!s_validatingHits.TryGetValue(id, out HitValidateData hitValidateData))
             {
                 hitValidateData = new HitValidateData();
+                hitValidateData.AttackerPosition = attacker.EntityTransform.position;
                 appending = true;
             }
 
@@ -77,7 +101,7 @@ namespace MultiplayerARPG
             else
             {
                 // Addpend new data
-                AppendValidatingData(attacker.ObjectId, id, hitValidateData);
+                AppendValidatingData(attacker, id, hitValidateData);
             }
         }
 
@@ -105,6 +129,12 @@ namespace MultiplayerARPG
                 return false;
             }
 
+            if (hitData.SpreadIndex > hitValidateData.FireSpread)
+            {
+                // Client claims a spread index that this attack never launched (would bypass already-hit dedupe)
+                return false;
+            }
+
             uint objectId = hitData.HitObjectId;
             string hitObjectId = HitRegistrationUtils.MakeHitObjectId(hitData.TriggerIndex, hitData.SpreadIndex, hitData.HitObjectId);
             if (hitValidateData.HitObjects.Contains(hitObjectId))
@@ -122,6 +152,14 @@ namespace MultiplayerARPG
             }
 
             DamageableHitBox hitBox = damageableEntity.HitBoxes[hitBoxIndex];
+            if (hitValidateData.DamageInfo != null)
+            {
+                // Range check from the server-side attacker position at fire time, so movement during flight does not matter. HitOrigin is client-supplied, bounded by the hit box test in IsHit
+                float maxHitDistance = hitValidateData.DamageInfo.GetMaxHitDistance();
+                float hitBoxMaxExtents = Mathf.Max(hitBox.Bounds.extents.x, hitBox.Bounds.extents.y, hitBox.Bounds.extents.z);
+                if (Vector3.Distance(hitValidateData.AttackerPosition, hitData.HitOrigin) > maxHitDistance + hitBoxMaxExtents + hitValidationBuffer + hitRangeBuffer)
+                    return false;
+            }
             if (!hitValidateData.DamageInfo?.IsHitValid(hitValidateData, hitData, hitBox) ?? false)
             {
                 // Not valid
@@ -163,6 +201,11 @@ namespace MultiplayerARPG
 
         public void ClearData()
         {
+            foreach (HitValidateData hitValidateData in s_validatingHits.Values)
+            {
+                if (hitValidateData.Attacker != null)
+                    hitValidateData.Attacker.onNetworkDestroy -= OnAttackerNetworkDestroy;
+            }
             s_validatingHits.Clear();
             s_removingQueues.Clear();
             s_registeringHits.Clear();

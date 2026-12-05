@@ -1,9 +1,11 @@
-﻿using UnityEngine;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace Insthync.CameraAndInput
 {
-    public class MobileInputConfigManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class MobileInputConfigManager : MonoBehaviour
     {
         public static MobileInputConfigManager Instance { get; private set; }
 
@@ -20,7 +22,7 @@ namespace Insthync.CameraAndInput
         {
             if (PlayerPrefs.GetInt(InitializeKey, 0) == 0)
             {
-                var inputs = FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                var inputs = MobileInputConfig.FindAll();
                 foreach (var input in inputs)
                 {
                     input.isEditMode = true;
@@ -81,7 +83,7 @@ namespace Insthync.CameraAndInput
 
         public void LoadConfig()
         {
-            var comps = FindObjectsByType<MobileInputConfig>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var comps = MobileInputConfig.FindAll();
             foreach (var comp in comps)
             {
                 comp.LoadPosition();

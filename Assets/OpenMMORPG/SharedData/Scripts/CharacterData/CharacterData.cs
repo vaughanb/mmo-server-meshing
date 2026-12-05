@@ -25,7 +25,7 @@ namespace MultiplayerARPG
 
         ~CharacterData()
         {
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
             if (_selectableEquipWeapons != null)
             {
                 _selectableEquipWeapons.Clear();
@@ -77,7 +77,7 @@ namespace MultiplayerARPG
             set
             {
                 _dataId = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -88,7 +88,7 @@ namespace MultiplayerARPG
             set
             {
                 _entityId = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -105,7 +105,7 @@ namespace MultiplayerARPG
             set
             {
                 _level = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -125,7 +125,7 @@ namespace MultiplayerARPG
             set
             {
                 _titleDataId = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -136,7 +136,7 @@ namespace MultiplayerARPG
             set
             {
                 _factionId = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -166,7 +166,7 @@ namespace MultiplayerARPG
             set
             {
                 _equipWeaponSet = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -388,7 +388,7 @@ namespace MultiplayerARPG
             set
             {
                 _mount = value;
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
                 this.MarkToMakeCaches();
 #endif
             }
@@ -396,7 +396,7 @@ namespace MultiplayerARPG
 
         private void List_ListChanged(NotifiableListAction action, int index)
         {
-#if !NET && !NETCOREAPP
+#if UNITY_5_3_OR_NEWER || (!NET && !NETCOREAPP)
             this.MarkToMakeCaches();
 #endif
         }

@@ -33,7 +33,7 @@ namespace LiteNetLib.Utils
                 return;
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             Debug.LogWarning($"No writer registered for type: {type.FullName}");
 #endif
             if (typeof(INetSerializable).IsAssignableFrom(type))

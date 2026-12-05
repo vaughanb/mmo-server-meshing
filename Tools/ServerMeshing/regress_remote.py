@@ -20,6 +20,7 @@ import time
 import remoteb
 import remotespawner
 import remotessh
+import rigsecret
 import rigtools
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -130,6 +131,11 @@ def start(rig, mark, env=None):
     it) and waits for every remote base cell's own-cell line, or for the spawner's word to the central when cells sleep.
     """
     rig.wait_play(60)
+    # Kit 1.5.1: a server's proof of the shared secret carries its clock, and A refuses one too far from its own.
+    # Said here, by name, rather than as a cell that never registers.
+    problem = rigsecret.clock_problem(-clock_shift(samples=1), args().host)
+    if problem:
+        raise RuntimeError(problem)
     t0 = time.time()
     if rig.REMOTE_MODE == SPAWNER:
         run("stop")

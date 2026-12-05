@@ -145,6 +145,7 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             player.DuelingComponent.DuelingCharacter = other;
             other.DuelingComponent.DuelingCharacter = player;
+            MeshPlayerCharacterDuelingComponent.MarkRequest(other, player); // the other asked: only this cell's player may accept
             player.DuelingComponent.CallOwnerReceiveDuelingRequest(other.ObjectId);
             Logging.Log("Mesh", $"Duel request from {other.CharacterName} across a line reached {player.CharacterName}");
         }
@@ -155,6 +156,18 @@ namespace MultiplayerARPG.MMO.Mesh
             float countDownDuration = payload.GetFloat(), duelDuration = payload.GetFloat();
             if (!DuelPair(target, instigator, out BasePlayerCharacterEntity player, out BasePlayerCharacterEntity other))
                 return;
+            // Kit 1.4.0, across a line: the accept starts a duel here only for the request this cell's player sent to
+            // that duelist and is still waiting on. Anything else (no request, one to someone else, one this player
+            // received, a duel already running, a request dropped by a hop) starts nothing, and the other side, which
+            // has started its half, is told to stop.
+            if (!(player.DuelingComponent is MeshPlayerCharacterDuelingComponent asker)
+                || !MeshDueling.AcceptAnswersRequest(asker.AskedForThisDuel, asker.DuelingStartingOrStarted, ReferenceEquals(asker.DuelingCharacter, other)))
+            {
+                Logging.LogWarning("Mesh", $"Duel accept from {other.CharacterName} across a line answers no request {player.CharacterName} is waiting on; refused");
+                if (MeshIdentity.IsGhostEntity(other))
+                    ForwardGhostAction(other, GhostActionKind.DuelEnded, player.GetInfo(), writer => { writer.Put(true); writer.Put(false); });
+                return;
+            }
             player.DuelingComponent.DuelingCharacter = other;
             other.DuelingComponent.DuelingCharacter = player;
             other.DuelingComponent.ClearDuelingData();
@@ -197,7 +210,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (!DealPair(target, instigator, out BasePlayerCharacterEntity player, out BasePlayerCharacterEntity other))
                 return;
-            if (player.DealingComponent.DealingCharacter != null)
+            if (player.DealingComponent.DealingCharacter != null || player.DealingComponent.DealingState != DealingState.None)
             {
                 if (MeshIdentity.IsGhostEntity(other))
                     SendGameMessageAcross(other, UITextKeys.UI_ERROR_CHARACTER_IS_DEALING, player.GetInfo());
@@ -205,6 +218,7 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             player.DealingComponent.DealingCharacter = other;
             other.DealingComponent.DealingCharacter = player;
+            MeshPlayerCharacterDealingComponent.MarkRequest(other, player); // the other asked: only this cell's player may accept
             player.DealingComponent.CallOwnerReceiveDealingRequest(other.ObjectId);
             Logging.Log("Mesh", $"Trade request from {other.CharacterName} across a line reached {player.CharacterName}");
         }
@@ -214,16 +228,21 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (!DealPair(target, instigator, out BasePlayerCharacterEntity player, out BasePlayerCharacterEntity other))
                 return;
+            // Kit 1.4.0, across a line: the accept opens a trade here only for the request this cell's player sent to
+            // that trader and is still waiting on. Anything else opens nothing, and the other side, which has opened
+            // its half, is told to close it.
+            if (!(player.DealingComponent is MeshPlayerCharacterDealingComponent mesh)
+                || !MeshDealing.AcceptAnswersRequest(mesh.AskedForThisTrade, mesh.DealingState, ReferenceEquals(mesh.DealingCharacter, other)))
+            {
+                Logging.LogWarning("Mesh", $"Trade accept from {other.CharacterName} across a line answers no request {player.CharacterName} is waiting on; refused");
+                if (MeshIdentity.IsGhostEntity(other))
+                    ForwardGhostAction(other, GhostActionKind.DealEnded, player.GetInfo(), writer => writer.Put((ushort)UITextKeys.UI_ERROR_CANNOT_ACCEPT_DEALING_REQUEST));
+                return;
+            }
             player.DealingComponent.DealingCharacter = other;
             other.DealingComponent.DealingCharacter = player;
             (other.DealingComponent as MeshPlayerCharacterDealingComponent)?.SetMirror(DealingState.Dealing, 0, new DealingCharacterItems());
-            if (player.DealingComponent is MeshPlayerCharacterDealingComponent mesh)
-                mesh.OpenFresh(); // no None before the accept: the kit's trade window would close on it and cancel
-            else
-            {
-                player.DealingComponent.ClearDealingData();
-                player.DealingComponent.DealingState = DealingState.Dealing;
-            }
+            mesh.OpenFresh(); // no None before the accept: the kit's trade window would close on it and cancel
             player.DealingComponent.CallOwnerAcceptedDealingRequest(other.ObjectId);
             player.DealingComponent.CallOwnerUpdateAnotherDealingState(DealingState.Dealing);
             Logging.Log("Mesh", $"Trade {player.CharacterName} <-> {other.CharacterName} open here from the other side's accept");

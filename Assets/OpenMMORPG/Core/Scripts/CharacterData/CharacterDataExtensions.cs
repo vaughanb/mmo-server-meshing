@@ -1,10 +1,12 @@
 ﻿using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Pool;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static partial class CharacterDataExtensions
     {
         public static BaseCharacter GetDatabase(this ICharacterData data)
@@ -86,10 +88,25 @@ namespace MultiplayerARPG
             float result = 0f;
             foreach (CharacterItem item in itemList)
             {
-                if (item.IsEmptySlot()) continue;
-                result += item.GetItem().Weight * item.amount;
+                result += item.GetTotalItemWeight();
             }
             return result;
+        }
+
+        /// <summary>Weight of one stack, including sockets when enabled</summary>
+        public static float GetTotalItemWeight(this CharacterItem item)
+        {
+            if (item.IsEmptySlot()) return 0f;
+            float weight = item.GetItem().Weight;
+
+            if (GameInstance.Singleton.countSocketsWeightIntoTotal)
+                for (int i = 0; i < item.sockets.Count; ++i)
+                {
+                    if (GameInstance.Items.TryGetValue(item.sockets[i], out BaseItem socketItem))
+                        weight += socketItem.Weight;
+                }
+
+            return weight * item.amount;
         }
 
         public static int GetTotalItemSlot(this IList<CharacterItem> itemList)

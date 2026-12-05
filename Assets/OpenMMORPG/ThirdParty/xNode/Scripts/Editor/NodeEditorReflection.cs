@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 #if UNITY_2019_1_OR_NEWER && USE_ADVANCED_GENERIC_MENU
@@ -11,6 +12,7 @@ using GenericMenu = XNodeEditor.AdvancedGenericMenu;
 
 namespace XNodeEditor {
     /// <summary> Contains reflection-related extensions built for xNode </summary>
+    [NoAutoStaticsCleanup]
     public static class NodeEditorReflection {
         [NonSerialized] private static Dictionary<Type, Color> nodeTint;
         [NonSerialized] private static Dictionary<Type, int> nodeWidth;
@@ -69,7 +71,12 @@ namespace XNodeEditor {
         /// <summary> Get all classes deriving from baseType via reflection </summary>
         public static Type[] GetDerivedTypes(this Type baseType) {
             List<System.Type> types = new List<System.Type>();
-            System.Reflection.Assembly[] assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+#if UNITY_6000_4_OR_NEWER
+            // AppDomain.GetAssemblies can return assemblies Unity has unloaded; 6.4 added this public replacement.
+            IEnumerable<Assembly> assemblies = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+#else
+            IEnumerable<Assembly> assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+#endif
             foreach (Assembly assembly in assemblies) {
                 try {
                     types.AddRange(assembly.GetTypes().Where(t => !t.IsAbstract && baseType.IsAssignableFrom(t)).ToArray());

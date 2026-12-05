@@ -8,7 +8,7 @@ namespace MultiplayerARPG
         public void OnClick()
         {
             LanguageManager.ChangeLanguage(languageKey);
-            UIBase[] uis = FindObjectsByType<UIBase>(FindObjectsSortMode.None);
+            UIBase[] uis = GenericUtils.FindObjects<UIBase>();
             for (int i = 0; i < uis.Length; ++i)
             {
                 if (!uis[i].IsVisible())

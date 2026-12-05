@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace UtilsComponents
 {
+    [System.Serializable]
     public class SetupByAspectRatioSetting : System.IComparable
     {
         public int width = 16;

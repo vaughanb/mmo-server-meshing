@@ -60,7 +60,7 @@ namespace MultiplayerARPG.Demo.EditorTools
         private const string DocumentationUrl = "https://open-mmorpg.github.io/documentation/";
         private const string SettingsMenu = "Tools/Open MMORPG/Install/Import Project Settings";
         private const string DemoDir = "Assets/OpenMMORPG/Demo";
-        private const string RenderPipelinePath = DemoDir + "/Settings/DemoURP.asset";
+        internal const string RenderPipelinePath = DemoDir + "/Settings/DemoURP.asset";
         private const string LowRenderPipelinePath = DemoDir + "/Settings/DemoURP_Low.asset";
         private const string ServerProfilePath = DemoDir + "/Build Profiles/Demo Map Server.asset";
         private const string ClientProfilePath = DemoDir + "/Build Profiles/Demo Client.asset";
@@ -148,6 +148,11 @@ namespace MultiplayerARPG.Demo.EditorTools
             Step(heading, wrap, "1. Import the project settings",
                 "Input, physics, tags and layers, quality and time settings the kit expects. Best done " +
                 "on a new project, since it replaces those files.");
+            string missingSettings = OpenMMORPG.Setup.ProjectSettingsCheck.Explain();
+            EditorGUILayout.HelpBox(missingSettings.Length == 0
+                                        ? "The kit's tags and layers are in this project."
+                                        : "Not imported yet: " + missingSettings,
+                                    missingSettings.Length == 0 ? MessageType.Info : MessageType.Warning);
             if (GUILayout.Button("Import Project Settings", GUILayout.Height(24)))
                 EditorApplication.ExecuteMenuItem(SettingsMenu);
 
@@ -176,16 +181,24 @@ namespace MultiplayerARPG.Demo.EditorTools
             EditorGUILayout.EndHorizontal();
             Step(heading, wrap, "4. Play",
                 "Open the 00Init scene and press Play. It starts the login, central, database and map " +
-                "spawn servers in the editor and shows the server list; register an account, make a " +
-                "character and start. Or open 00Init-Singleplayer to play locally in singleplayer mode " +
-                "without building the map server.");
+                "spawn servers in the editor and opens on the title screen; press Play for the server " +
+                "list, then register an account, make a character and start. Or open 00Init-Singleplayer " +
+                "to play locally in singleplayer mode without building the map server.\n\n" +
+                "The demo moves between its scenes by name, so they have to be in the scene list Play uses. " +
+                "A new project's list holds only its template's sample scene. Both buttons below offer to add " +
+                "the demo's scenes to the end of it first.");
+            string[] missingScenes = DemoSceneList.MissingScenes();
+            string sceneList = DemoSceneList.ListInEffect();
+            EditorGUILayout.HelpBox(missingScenes.Length == 0
+                                        ? "The demo's scenes are in " + sceneList + "."
+                                        : missingScenes.Length + " of the demo's scenes are not in " + sceneList +
+                                          " yet, so Play would stop at the first scene change.",
+                                    missingScenes.Length == 0 ? MessageType.Info : MessageType.Warning);
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Open 00Init", GUILayout.Height(24)) &&
-                EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                EditorSceneManager.OpenScene(FirstScenePath);
-            if (GUILayout.Button("Open 00Init-Singleplayer", GUILayout.Height(24)) &&
-                EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                EditorSceneManager.OpenScene(SingleplayerFirstScenePath);
+            if (GUILayout.Button("Open 00Init", GUILayout.Height(24)))
+                OpenDemoScene(FirstScenePath);
+            if (GUILayout.Button("Open 00Init-Singleplayer", GUILayout.Height(24)))
+                OpenDemoScene(SingleplayerFirstScenePath);
             EditorGUILayout.EndHorizontal();
 
             GUILayout.Space(14);
@@ -199,6 +212,16 @@ namespace MultiplayerARPG.Demo.EditorTools
             GUILayout.Label("This window opens once. Open MMORPG > Demo > Welcome brings it back.", EditorStyles.miniLabel);
             GUILayout.Space(8);
             EditorGUILayout.EndScrollView();
+        }
+
+        /// <summary>Offers to add the demo's scenes to the scene list, then opens the scene whatever the answer.</summary>
+        private static void OpenDemoScene(string path)
+        {
+            DemoSceneList.AddMissingScenes(true);
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(path);
+            // The dialogs and the scene change happen in the middle of this window's layout; skip the rest of it.
+            GUIUtility.ExitGUI();
         }
 
         private static void Step(GUIStyle heading, GUIStyle wrap, string title, string body)
@@ -283,6 +306,17 @@ namespace MultiplayerARPG.Demo.EditorTools
                         if (GUILayout.Button("Enable Dynamic Resolution", GUILayout.Height(24)))
                             EnableDynamicResolution();
                     }
+                    break;
+
+                case Pipeline.BuiltIn when AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(RenderPipelinePath) != null:
+                    // URP is installed (the demo's asset loads) but nothing uses it. Unity 7's URP template sets its
+                    // pipeline only on its Quality levels, so importing the project settings could leave it here.
+                    Step(heading, wrap, "2. Use the demo's render pipeline",
+                        "This project has no render pipeline asset, so it renders with the Built-in Render Pipeline, " +
+                        "which can't draw the demo's URP materials, and the map server build needs one too. This sets " +
+                        "the demo's URP asset as the default, and gives each Quality level one.");
+                    if (GUILayout.Button("Use Demo Render Pipeline", GUILayout.Height(24)))
+                        UseDemoPipeline();
                     break;
 
                 default:

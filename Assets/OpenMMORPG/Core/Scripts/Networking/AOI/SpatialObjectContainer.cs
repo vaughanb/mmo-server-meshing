@@ -1,12 +1,15 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
-    public static class SpatialObjectContainer
+    [AutoStaticsCleanup]
+    public static partial class SpatialObjectContainer
     {
         private static readonly Dictionary<uint, ISpatialObjectComponent> s_components = new Dictionary<uint, ISpatialObjectComponent>();
         private static readonly Queue<uint> s_ids = new Queue<uint>();
         private static uint s_idCounter = 0;
+        [NoAutoStaticsCleanup]
         private static readonly object s_lock = new object();
 
         public static bool Add(ISpatialObjectComponent comp)

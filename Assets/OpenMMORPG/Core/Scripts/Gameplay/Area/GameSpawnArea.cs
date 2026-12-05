@@ -549,7 +549,7 @@ namespace MultiplayerARPG
         public virtual void CountSpawningObjects()
         {
             int count = 0;
-            GameSpawnArea<T>[] areas = FindObjectsByType<GameSpawnArea<T>>(FindObjectsSortMode.None);
+            GameSpawnArea<T>[] areas = GenericUtils.FindObjects<GameSpawnArea<T>>();
             foreach (GameSpawnArea<T> area in areas)
             {
                 count += area.minAmount;

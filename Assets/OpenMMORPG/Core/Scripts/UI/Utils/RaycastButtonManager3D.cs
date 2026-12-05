@@ -1,9 +1,12 @@
 using Insthync.CameraAndInput;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using MultiplayerARPG;
 
 namespace UtilsComponents
 {
-    public class RaycastButtonManager3D : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class RaycastButtonManager3D : MonoBehaviour
     {
         private static RaycastButtonManager3D _instance;
         public static RaycastButtonManager3D Instance

@@ -1,12 +1,14 @@
 ﻿using Insthync.CameraAndInput;
 using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace MultiplayerARPG
 {
     [DefaultExecutionOrder(DefaultExecutionOrders.UI_CHARACTER_HOTKEYS)]
+    [AutoStaticsCleanup]
     public partial class UICharacterHotkeys : UIBase
     {
         public List<string> filterCategories = new List<string>();

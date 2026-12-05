@@ -99,6 +99,7 @@ namespace MultiplayerARPG.MMO
         public bool ReadyToQuit { get; private set; } = false;
         private float _terminatingTime;
         private float _lastUpdateUserCountTime;
+        private float _lastForgetUnusedSocialGroupsTime;
         // Listing
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
         private readonly ConcurrentDictionary<string, CentralServerPeerInfo> _mapServerConnectionIdsBySceneName = new ConcurrentDictionary<string, CentralServerPeerInfo>();
@@ -189,21 +190,8 @@ namespace MultiplayerARPG.MMO
                     }));
                 }
 
-                // Reload cached parties/guilds
-                foreach (var kv in _loadedPartyTimes)
-                {
-                    if (currentTime - kv.Value > PARTY_CACHE_EXPIRING && !_loadingPartyIds.Contains(kv.Key))
-                    {
-                        LoadPartyRoutine(kv.Key).Forget();
-                    }
-                }
-                foreach (var kv in _loadedGuildTimes)
-                {
-                    if (currentTime - kv.Value > GUILD_CACHE_EXPIRING && !_loadingGuildIds.Contains(kv.Key))
-                    {
-                        LoadGuildRoutine(kv.Key).Forget();
-                    }
-                }
+                // Reload cached parties/guilds, forget the ones nobody here belongs to
+                UpdateSocialGroupCaches(currentTime);
             }
 #endif
         }
@@ -286,6 +274,8 @@ namespace MultiplayerARPG.MMO
             if (ClusterClient.IsNetworkActive)
                 UpdateMapUser(ClusterClient, UpdateUserCharacterMessage.UpdateType.Add, userData);
             base.RegisterPlayerCharacter(connectionId, playerCharacterEntity);
+            // The party or the guild may have been forgotten while the player was entering
+            LoadMissingSocialGroups(playerCharacterEntity);
         }
 #endif
 
@@ -316,10 +306,32 @@ namespace MultiplayerARPG.MMO
         {
             if (ServerUserHandlers.TryGetUserId(connectionId, out string userId))
             {
-                _pendingSpawnPlayerCharactersByUserId.TryRemove(userId, out _);
+                // A character entity here was kept for this user, who entered again and is leaving before taking it over
+                if (_pendingSpawnPlayerCharactersByUserId.TryRemove(userId, out IPlayerCharacterData pendingPlayerCharacter) &&
+                    pendingPlayerCharacter is BasePlayerCharacterEntity keptPlayerCharacterEntity)
+                    DespawnKeptPlayerCharacter(userId, keptPlayerCharacterEntity);
                 storageUsers.TryRemove(userId, out _);
+                // It is loaded again when the player enters, keeping it would keep the items of everyone who was ever here
+                if (ServerStorageHandlers is MMOServerStorageHandlers storageHandlers)
+                    storageHandlers.RemovePlayerStorage(userId);
             }
             base.UnregisterUserIdAndAccessToken(connectionId);
+        }
+
+        /// <summary>
+        /// A player's storage is forgotten when they leave the map, so one which is not here was not loaded, it is not empty
+        /// </summary>
+        internal bool IsPlayerStorageForgotten(StorageId storageId)
+        {
+            return storageId.storageType == StorageType.Player && !ServerStorageHandlers.GetAllStorageItems().ContainsKey(storageId);
+        }
+
+        /// <summary>
+        /// A guild's storage is forgotten when none of its members is in the map, so one which is not here was not loaded, it is not empty
+        /// </summary>
+        internal bool IsGuildStorageForgotten(StorageId storageId)
+        {
+            return storageId.storageType == StorageType.Guild && !ServerStorageHandlers.GetAllStorageItems().ContainsKey(storageId);
         }
 #endif
 
@@ -348,7 +360,7 @@ namespace MultiplayerARPG.MMO
             {
                 // Load buildings
                 BuildingEntity tempBuildingEntity;
-                BuildingEntity[] inSceneBuildings = FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None);
+                BuildingEntity[] inSceneBuildings = GenericUtils.FindObjects<BuildingEntity>();
                 Dictionary<string, BuildingEntity> initializingBuildingDicts = new Dictionary<string, BuildingEntity>();
                 for (int i = 0; i < inSceneBuildings.Length; ++i)
                 {
@@ -398,7 +410,7 @@ namespace MultiplayerARPG.MMO
                         // Load building storage
                         foreach (StorageId storageId in loadingStorageIds)
                         {
-                            tasks.Add(LoadStorageRoutine(storageId));
+                            tasks.Add(LoadStorageRoutine(storageId).AsUniTask());
                         }
                         // Wait until all building storage loaded
                         await UniTask.WhenAll(tasks);
@@ -639,6 +651,13 @@ namespace MultiplayerARPG.MMO
                 // NOTE: This may not required, but to make sure the data is updated, reload its relates data
                 await LoadPlayerCharacterEntityRelatesData(connectionId, playerCharacterEntity, userId, accessToken);
 
+                // Make sure that player does not exit before character data loaded, the character would belong to nobody
+                if (!ContainsConnectionId(connectionId))
+                {
+                    DespawnKeptPlayerCharacter(userId, playerCharacterEntity);
+                    return;
+                }
+
                 // Switch owner
                 playerCharacterEntity.SetOwnerClient(connectionId);
 
@@ -848,6 +867,11 @@ namespace MultiplayerARPG.MMO
             // Load storage
             StorageId storageId = new StorageId(StorageType.Player, userId);
             await LoadStorageRoutine(storageId);
+            // The player left while it was loading, after their storage was forgotten: nothing else would forget it.
+            // Not while the user is here on another connection, which has loaded it for itself
+            if (!ContainsConnectionId(connectionId) && !ServerUserHandlers.TryGetConnectionIdByUserId(userId, out _) &&
+                ServerStorageHandlers is MMOServerStorageHandlers storageHandlers)
+                storageHandlers.RemovePlayerStorage(userId);
         }
 #endif
         #endregion
@@ -873,17 +897,31 @@ namespace MultiplayerARPG.MMO
                 return;
             }
             // Get character
-            IPlayerCharacterData playerCharacter;
-            if (!message.sendByServer && !ServerUserHandlers.TryGetPlayerCharacter(messageHandler.ConnectionId, out playerCharacter))
+            IPlayerCharacterData playerCharacter = null;
+            if (message.sendByServer)
             {
-                // Not allow to enter chat
-                return;
-            }
-            else
-            {
-                // Try to get character by sender name because this chat was sent by server, don't use connection ID to get character
+                // Chat sent by server, don't use connection ID to get character, use sender name instead
                 // But still continue to enter chat if there is no character found (because it is server)
                 ServerUserHandlers.TryGetPlayerCharacterByName(message.senderName, out playerCharacter);
+            }
+            else if (!ServerUserHandlers.TryGetPlayerCharacter(messageHandler.ConnectionId, out playerCharacter) ||
+                !SanitizeClientChatMessage(ref message, playerCharacter))
+            {
+                // Not allow to enter chat. Sender is resolved by connection, never by client-sent name
+                return;
+            }
+            // Setup some data if it can find a character (before profanity, so mute/kick hit the real sender)
+            if (playerCharacter != null)
+            {
+                message.senderId = playerCharacter.Id;
+                message.senderUserId = playerCharacter.UserId;
+                message.senderName = playerCharacter.CharacterName;
+                // Set guild data
+                if (ServerGuildHandlers.TryGetGuild(playerCharacter.GuildId, out GuildData guildData))
+                {
+                    message.guildId = playerCharacter.GuildId;
+                    message.guildName = guildData.guildName;
+                }
             }
             // Profanity detection
             ProfanityDetectResult profanityDetectResult = await ChatProfanityDetector.Proceed(message.message);
@@ -898,19 +936,6 @@ namespace MultiplayerARPG.MMO
                 return;
             }
             message.message = profanityDetectResult.message;
-            // Setup some data if it can find a character
-            if (playerCharacter != null)
-            {
-                message.senderId = playerCharacter.Id;
-                message.senderUserId = playerCharacter.UserId;
-                message.senderName = playerCharacter.CharacterName;
-                // Set guild data
-                if (ServerGuildHandlers.TryGetGuild(playerCharacter.GuildId, out GuildData guildData))
-                {
-                    message.guildId = playerCharacter.GuildId;
-                    message.guildName = guildData.guildName;
-                }
-            }
             // Character muted?
             if (!message.sendByServer && playerCharacter != null)
             {
@@ -928,10 +953,15 @@ namespace MultiplayerARPG.MMO
                     return;
                 }
             }
+            // Audit every GM command attempt, including the ones the user is not allowed to use
+            bool isGmCommand = CurrentGameInstance.GMCommands.IsGMCommand(message.message, out string gmCommand);
+            BasePlayerCharacterEntity playerCharacterEntity = playerCharacter as BasePlayerCharacterEntity;
+            bool canUseGmCommand = isGmCommand && playerCharacterEntity != null &&
+                CurrentGameInstance.GMCommands.CanUseGMCommand(playerCharacterEntity.UserLevel, gmCommand);
+            if (isGmCommand)
+                ServerLogHandlers.LogGMCommand(message, gmCommand, playerCharacterEntity != null ? playerCharacterEntity.UserLevel : 0, message.sendByServer || canUseGmCommand);
             // Send GM command
-            if (message.sendByServer || (playerCharacter is BasePlayerCharacterEntity playerCharacterEntity &&
-                CurrentGameInstance.GMCommands.IsGMCommand(message.message, out string gmCommand) &&
-                CurrentGameInstance.GMCommands.CanUseGMCommand(playerCharacterEntity.UserLevel, gmCommand)))
+            if (message.sendByServer || canUseGmCommand)
             {
                 // If it's GM command and senderName's user level > 0, handle gm commands
                 // Send GM command to cluster server to broadcast to other servers later
@@ -1196,7 +1226,7 @@ namespace MultiplayerARPG.MMO
                     if (_socialCharactersByUserId.ContainsKey(message.character.userId))
                     {
                         int socialId;
-                        ServerCharacterHandlers.MarkOnlineCharacter(message.character.userId);
+                        ServerCharacterHandlers.MarkOnlineCharacter(message.character.id);
                         socialId = message.character.partyId;
                         if (socialId > 0 && ServerPartyHandlers.TryGetParty(socialId, out PartyData party))
                         {

@@ -4,6 +4,7 @@ using LiteNetLib.Utils;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.Tests
@@ -12,6 +13,7 @@ namespace MultiplayerARPG.Tests
     /// The quantized server state on the wire: the position helpers, the grid manager's write against the
     /// client's read, the movement job, and the compression mode ranges.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class QuantizedPositionWireTests
     {
         private const ushort CellSize = 128;

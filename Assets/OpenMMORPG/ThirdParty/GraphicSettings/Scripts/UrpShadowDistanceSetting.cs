@@ -1,6 +1,9 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_7000_0_OR_NEWER
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace Insthync.GraphicSettings
 {
@@ -74,14 +77,26 @@ namespace Insthync.GraphicSettings
 
         public static float GetValue()
         {
+#if UNITY_7000_0_OR_NEWER
+            // Unity 7 reads the shadow distance from a ShadowsVolumeOverride, not the asset (see BaseUrpSetting.ShadowsOverride).
+            ShadowsVolumeOverride shadows = CurrentShadows(out bool own);
+            if (shadows != null && (!own || shadows.maxShadowDistance.overrideState))
+                return shadows.maxShadowDistance.value;
+            return 50f;
+#else
             var asset = GetUniversalRenderPipelineAsset();
             return asset.shadowDistance;
+#endif
         }
 
         public static void SetValue(float value)
         {
+#if UNITY_7000_0_OR_NEWER
+            ShadowsOverride().maxShadowDistance.Override(Mathf.Max(0f, value));
+#else
             var asset = GetUniversalRenderPipelineAsset();
             asset.shadowDistance = (float)value;
+#endif
         }
     }
 }

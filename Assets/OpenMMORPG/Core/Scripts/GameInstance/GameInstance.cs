@@ -5,6 +5,7 @@ using Insthync.DevExtension;
 using Insthync.UnityEditorUtils;
 using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if !DISABLE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
@@ -72,6 +73,7 @@ namespace MultiplayerARPG
 
     [DefaultExecutionOrder(DefaultExecutionOrders.GAME_INSTANCE)]
     [RequireComponent(typeof(EventSystemManager))]
+    [AutoStaticsCleanup]
     public partial class GameInstance : MonoBehaviour
     {
         public const string KEY_REFRESH_TOKEN = "__REFRESH_TOKEN";
@@ -534,6 +536,8 @@ namespace MultiplayerARPG
         public bool canRepairItemByPlayer = false;
         [Tooltip("How player's inventory works")]
         public InventorySystem inventorySystem = InventorySystem.Simple;
+        [Tooltip("If this is `TRUE`, weight from equipped sockets on items weight counts towards total weight")]
+        public bool countSocketsWeightIntoTotal = false;
         [Tooltip("If this is `TRUE`, weight limit won't be applied")]
         public bool noInventoryWeightLimit;
         [Tooltip("If this is `TRUE` it won't fill empty slots")]

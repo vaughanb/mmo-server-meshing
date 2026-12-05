@@ -28,7 +28,7 @@ namespace OpenMMORPG.KitUpdater
         public string version;
         /// <summary>The release's git tag, "v1.1.5"; null for a test build.</summary>
         public string tag;
-        /// <summary>The Unity editor the release needs, "6000.3".</summary>
+        /// <summary>The Unity editor the release needs, "6000.0".</summary>
         public string unity;
         public Dictionary<string, string> dependencies;
         /// <summary>GUID to entry.</summary>

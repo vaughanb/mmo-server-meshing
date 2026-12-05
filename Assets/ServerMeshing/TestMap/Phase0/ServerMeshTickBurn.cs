@@ -29,7 +29,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(ENV_PROBE_BURN_TICK_MS)))
                 return;
-            if (FindFirstObjectByType<ServerMeshTickBurn>() != null)
+            if (FindAnyObjectByType<ServerMeshTickBurn>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] TickBurn");
             DontDestroyOnLoad(go);

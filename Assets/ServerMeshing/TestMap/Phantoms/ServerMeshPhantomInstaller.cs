@@ -40,7 +40,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", $"Phantoms error: {ServerMeshPhantomSettings.ENV_PHANTOM} is set but the map server's manager is not a {nameof(MeshMapNetworkManager)}; nothing installed");
                 return;
             }
-            if (Object.FindFirstObjectByType<ServerMeshPhantomClients>() != null)
+            if (Object.FindAnyObjectByType<ServerMeshPhantomClients>() != null)
                 return;
             ServerMeshPhantomTransportFactory phantom = mesh.gameObject.AddComponent<ServerMeshPhantomTransportFactory>();
             mesh.TransportFactory = Splice(mesh.TransportFactory, phantom);

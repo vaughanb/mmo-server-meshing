@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class LadderEntrance : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class LadderEntrance : MonoBehaviour
     {
         private static HashSet<LadderEntrance> s_entrances = new HashSet<LadderEntrance>();
 

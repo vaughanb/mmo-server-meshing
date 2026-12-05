@@ -33,8 +33,24 @@ tester on C is ghosted to B across the line. Leave the second map's cell C2 on A
 2. **Fix its address.** Give B a static LAN address or a DHCP reservation. Note it down; the guide calls it `<B-IP>`.
 3. **Match the clock to A.** Both machines' logs are read side by side and the harness greps by timestamp, so a skew of
    even a few seconds makes a cross-host trace unreadable. `w32tm /resync` on both, or point both at the same NTP server.
+   Since kit 1.5.1 it is also the kit's rule: a server proves the shared secret (item 5) with a hash that carries its
+   clock, and A refuses one more than 60 s off. The harness checks this before it starts anything on B.
 4. **Turn off anything that throttles or inspects UDP**: the links are LiteNetLib over UDP, and a consumer security
    suite will happily add latency or drop packets and make the results meaningless.
+5. **The server secret (kit 1.5.1).** A's cluster port (6010) and database manager port (6100) answer only a server
+   that proves it has A's `serverSecret`, and a build starts no server without one. Every server on B needs A's value
+   in its `serverSecret` environment variable. The rig's is the `serverSecret` variable the harness was started with,
+   or else the line in A's `UserSettings/ServerMesh.RigSecret` (made on first use). `remoteb.py start` and
+   `remoteb.py spawner-start` put it in B's launch script, and a Play the harness requests gives it to A's editor.
+   Starting by hand, set it yourself on B (§6, §6b), and, when A's central runs in an editor you pressed Play in
+   yourself, type the same value into Server Secret on A's `MMOServerInstance`: without one the editor makes a random
+   secret for each Play, which B cannot know. The launch script holds the secret in plain text, in A's `Logs/` and in
+   B's build folder: it is a lab's secret, not a deployment's.
+6. **Many bots on B.** A's login limits what one address may do (kit 1.5.1: 20 connections, 30 logins a minute, 5 new
+   accounts an hour). B's bots all share B's address. A Play the harness requests and the split topology's central
+   turn the per-address limits off; a central you start yourself needs `-loginMaxConnectionsPerAddress 0
+   -loginMaxAttemptsPerAddress 0 -loginFailuresPerAddress 0 -registerMaxAttemptsPerAddress 0
+   -registerMaxAccountsPerAddress 0`, or those fields under Flood Protection on the Login Network Manager.
 
 ## 3. Copy the build to B
 
@@ -120,6 +136,7 @@ For a Static map B can run its cells by hand, one process per cell, with no spaw
 map's cells need B's own spawner, §6b). From `C:\MeshTest\Server`:
 
 ```powershell
+$env:serverSecret = "<A's secret>"   # §2.5
 .\kit-ce-project.exe -batchmode -nographics -startMapServer `
   -mapName ServerMeshTestMap -channelId E `
   -mapPort 8001 -publicAddress <B-IP> `
@@ -144,6 +161,7 @@ Dynamic base runs the kit's map-spawn server (DESIGN 0.90), a build process regi
 ```powershell
 cd C:\MeshTest\Rig            # its own folder: Config, Logs and Temp live here, the build stays in C:\MeshTest\Server
 $env:MESH_SPAWN_CELLS = "C"      # the base cells this host serves (or servedCells on the prefab)
+$env:serverSecret = "<A's secret>"   # §2.5; the spawner hands it to its cells
 C:\MeshTest\Server\kit-ce-project.exe -batchmode -nographics -startMapSpawnServer `
   -centralAddress 10.168.168.83 -clusterPort 6010 -mapSpawnPort 6001 `
   -spawnExePath C:\MeshTest\Server\kit-ce-project.exe -spawnStartPort 8000 -publicAddress <B-IP> `

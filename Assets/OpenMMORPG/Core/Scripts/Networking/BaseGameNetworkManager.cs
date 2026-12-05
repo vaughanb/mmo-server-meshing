@@ -15,12 +15,14 @@ using System.Linq;
 using System.Net.Sockets;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public abstract partial class BaseGameNetworkManager : LiteNetLibGameManager
     {
         public const string CHAT_SYSTEM_ANNOUNCER_SENDER = "SYSTEM_ANNOUNCER";
@@ -29,6 +31,7 @@ namespace MultiplayerARPG
         public const string INSTANTIATES_OBJECTS_DELAY_STATE_KEY = "INSTANTIATES_OBJECTS_DELAY";
         public const float INSTANTIATES_OBJECTS_DELAY = 1f;
 
+        [NoAutoStaticsCleanup]
         protected static readonly NetDataWriter s_Writer = new NetDataWriter(true, 1024);
 
         public static BaseGameNetworkManager Singleton { get; protected set; }
@@ -283,6 +286,8 @@ namespace MultiplayerARPG
 
         public override void OnStartClient(LiteNetLibClient client)
         {
+            // Each stop cleans the client actions, the chat history's handler with them
+            UIChatHistory.Subscribe();
             SetClientHandlersRef();
             this.InvokeInstanceDevExtMethods("OnStartClient", client);
             foreach (BaseGameNetworkManagerComponent component in ManagerComponents)
@@ -535,13 +540,49 @@ namespace MultiplayerARPG
             }
         }
 
+        public const int CHAT_MAX_MESSAGE_LENGTH = 256;
+
+        /// <summary>
+        /// Overwrite client-controlled chat fields with server-known values. Returns false if message must be dropped.
+        /// </summary>
+        protected bool SanitizeClientChatMessage(ref ChatMessage message, IPlayerCharacterData playerCharacter)
+        {
+            if (string.IsNullOrEmpty(message.message) || message.message.Length > CHAT_MAX_MESSAGE_LENGTH)
+                return false;
+            if (message.channel == ChatChannel.System)
+            {
+                // Only GMs can announce; identity is trustworthy here because it came from the connection
+                if (!(playerCharacter is BasePlayerCharacterEntity entity) || entity.UserLevel <= 0)
+                    return false;
+            }
+            message.senderId = playerCharacter.Id;
+            message.senderUserId = playerCharacter.UserId;
+            message.senderName = playerCharacter.CharacterName;
+            if (message.channel == ChatChannel.Party)
+                message.channelId = playerCharacter.PartyId;
+            else if (message.channel == ChatChannel.Guild)
+                message.channelId = playerCharacter.GuildId;
+            return true;
+        }
+
         protected virtual void HandleChatAtServer(MessageHandlerData messageHandler)
         {
             ChatMessage message = messageHandler.ReadMessage<ChatMessage>().FillChannelId();
+            // sendByServer is only trusted for server-internal calls (connectionId -1), never from the wire
+            message.sendByServer &= messageHandler.ConnectionId < 0;
             // Get character
             IPlayerCharacterData playerCharacter = null;
-            if (!string.IsNullOrEmpty(message.senderName))
-                ServerUserHandlers.TryGetPlayerCharacterByName(message.senderName, out playerCharacter);
+            if (message.sendByServer)
+            {
+                if (!string.IsNullOrEmpty(message.senderName))
+                    ServerUserHandlers.TryGetPlayerCharacterByName(message.senderName, out playerCharacter);
+            }
+            else if (!ServerUserHandlers.TryGetPlayerCharacter(messageHandler.ConnectionId, out playerCharacter) ||
+                !SanitizeClientChatMessage(ref message, playerCharacter))
+            {
+                // Sender is resolved by connection, never by client-sent name
+                return;
+            }
             // Set guild data
             if (playerCharacter != null)
             {
@@ -1137,19 +1178,19 @@ namespace MultiplayerARPG
 
         private void RegisterEntities()
         {
-            MonsterSpawnArea[] monsterSpawnAreas = FindObjectsByType<MonsterSpawnArea>(FindObjectsSortMode.InstanceID);
+            MonsterSpawnArea[] monsterSpawnAreas = GenericUtils.FindObjects<MonsterSpawnArea>();
             foreach (MonsterSpawnArea monsterSpawnArea in monsterSpawnAreas)
             {
                 monsterSpawnArea.RegisterPrefabs();
             }
 
-            HarvestableSpawnArea[] harvestableSpawnAreas = FindObjectsByType<HarvestableSpawnArea>(FindObjectsSortMode.InstanceID);
+            HarvestableSpawnArea[] harvestableSpawnAreas = GenericUtils.FindObjects<HarvestableSpawnArea>();
             foreach (HarvestableSpawnArea harvestableSpawnArea in harvestableSpawnAreas)
             {
                 harvestableSpawnArea.RegisterPrefabs();
             }
 
-            ItemDropSpawnArea[] itemDropSpawnAreas = FindObjectsByType<ItemDropSpawnArea>(FindObjectsSortMode.InstanceID);
+            ItemDropSpawnArea[] itemDropSpawnAreas = GenericUtils.FindObjects<ItemDropSpawnArea>();
             foreach (ItemDropSpawnArea itemDropSpawnArea in itemDropSpawnAreas)
             {
                 itemDropSpawnArea.RegisterPrefabs();
@@ -1157,9 +1198,9 @@ namespace MultiplayerARPG
 
             // Register scene entities
 #if !EXCLUDE_PREFAB_REFS || DISABLE_ADDRESSABLES
-            GameInstance.AddMonsterCharacterEntities(FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.InstanceID));
-            GameInstance.AddHarvestableEntities(FindObjectsByType<HarvestableEntity>(FindObjectsSortMode.InstanceID));
-            GameInstance.AddItemDropEntities(FindObjectsByType<ItemDropEntity>(FindObjectsSortMode.InstanceID));
+            GameInstance.AddMonsterCharacterEntities(GenericUtils.FindObjects<BaseMonsterCharacterEntity>());
+            GameInstance.AddHarvestableEntities(GenericUtils.FindObjects<HarvestableEntity>());
+            GameInstance.AddItemDropEntities(GenericUtils.FindObjects<ItemDropEntity>());
 #endif
 
             PoolSystem.Clear();

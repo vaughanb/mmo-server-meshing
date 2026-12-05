@@ -13,6 +13,7 @@ import subprocess
 import time
 
 import rigprocs
+import rigsecret
 
 LOGIN_READY_S = 60      # the central process binds its login port within this (a build takes 10-20 s to reach StartServers here)
 CELLS_READY_S = 120     # every cell expected at boot logged its own cell
@@ -30,6 +31,8 @@ def _popen(rig, args, env):
         else:
             merged.pop(key, None)
     merged[_command_dir_key()] = rig.TEMP
+    if not rigsecret.usable(merged.get(rigsecret.ENV)):
+        merged[rigsecret.ENV] = rigsecret.value(rig.ROOT)   # kit 1.5.1: a build starts no server without the deployment's secret
     log = args[args.index("-logFile") + 1] if "-logFile" in args else None
     if log and os.path.exists(log):
         os.remove(log)

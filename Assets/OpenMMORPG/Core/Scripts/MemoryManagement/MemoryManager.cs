@@ -1,8 +1,10 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class MemoryManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class MemoryManager : MonoBehaviour
     {
 
         private static MemoryManager s_Instance;

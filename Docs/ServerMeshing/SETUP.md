@@ -49,7 +49,10 @@ right for a sandbox where towns can appear anywhere.
 ## 3. Prerequisites
 
 - The add-on folder `Assets/ServerMeshing/` (it compiles into the game assembly; no asmdef needed).
-- OpenMMORPG v1.3.0 (2026-10-30) or later. It carries all eight kit changes the add-on relies on
+- OpenMMORPG v1.6.8 (2026-12-04) or later (DESIGN.md 1.61; up to 0.98.1 the add-on needed v1.3.0). Since 1.61 it calls
+  what the kit added after v1.3.0: the storage handlers' `RemovePlayerStorage` and `RemoveGuildStorage` (1.5.3), the
+  login's `WithRequestLimit` (1.5.1) and `GenericUtils.FindObjects` (1.6.0), and it is compiled against v1.6.8 only.
+  That kit carries all eight kit changes the add-on relies on
   (DESIGN.md §17, [upstream/README.md](upstream/README.md)): patches 0001-0004 (an owner-change movement fix,
   frame-granular request waits, a virtual `IsWatched()` on the monster activity component, a protected pending-spawn
   dictionary on the map manager), 0005 (a cache finalizer that corrupted pooled collections), 0006-0007 (movement flags
@@ -190,6 +193,15 @@ neighbour count; at runtime the lines are drawn as debug lines and the player's 
 - **Several hosts:** give each host's `MeshMapSpawnNetworkManager` a `servedCells` list of base cells (or
   `MESH_SPAWN_CELLS=C,N`) so two machines never start the same cell; see [MULTIHOST.md](MULTIHOST.md), and §6a.4 for
   Dynamic maps (every host serving a Dynamic base runs a spawner; a family runs on its base's host).
+- **The server secret (kit 1.5.1).** A build starts no server without the deployment's `serverSecret`: 16 characters
+  or more, the same for every server process, given in the `serverSecret` environment variable, with `-serverSecret`
+  or in `Config/serverConfig.json`. The central's cluster port and the database manager's port answer only a server
+  that proves it, and the proof carries the sender's clock, so the machines' clocks must be within 60 s of each
+  other. A map spawner hands its secret to the cells it starts. In the editor the kit makes a random secret for each
+  Play unless the inspector has one, so a build process that is to join an editor-hosted central needs the same
+  value in the inspector's Server Secret. The test rig does all of this itself (`Tools/ServerMeshing/rigsecret.py`:
+  one secret in `UserSettings/ServerMesh.RigSecret`, given to the editor's Play, the builds and the other machine).
+  The add-on's own link port between cells does not check the secret yet: keep it on a private network.
 - **Production:** the kit's `MMOServerInstance` runs unchanged. Its map spawner (`MeshMapSpawnNetworkManager`) starts
   one process per cell for every map that has a layout (maps without a layout keep the kit's single-server behaviour);
   the central (`MeshCentralNetworkManager`) lists every cell as a channel, so no channel has to be typed into
@@ -1013,7 +1025,8 @@ with a hand-written `README.md` and `screenshot.png`; `Addons/README.md` has the
 
 - the add-on (`Assets/ServerMeshing/Mesh`, runtime and Editor) with this guide, DESIGN.md and MULTIHOST.md under
   `Documentation/`, and the top-level README. The spike notes, the upstream patch series and the raw capacity table stay
-  in the repository. Import it into any project that has OpenMMORPG installed (v1.3.0 or later: §3), then follow §4.
+  in the repository. Import it into any project that has OpenMMORPG installed (v1.6.8 or later from DESIGN 1.61,
+  v1.3.0 or later for 0.98.1 and before: §3), then follow §4.
 
 The test rig is not in the package (since 0.96.0; 0.93.0-0.95.0 carried it): `Assets/ServerMeshing/TestMap` (the two
 test maps, test items, auto client, launcher, play runner, load generator) and the harnesses in `Tools/ServerMeshing/`

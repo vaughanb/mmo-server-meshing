@@ -17,6 +17,7 @@ demo's are in `Demo/Tests`.
 |---|---|
 | `Tests/Editor/Support` | Shared helpers (below) and tests of the helpers themselves |
 | `Tests/Editor/Core`, `MMO`, `Server`, `Database`, `Networking` | Tests for that part of the kit |
+| `Tests/Editor/Setup` | The setup tools in `Tools/Editor` |
 | `Demo/Tests/Editor/Logic` | Demo scripts |
 | `Demo/Tests/Editor/Content` | Rules the demo's assets must always keep |
 

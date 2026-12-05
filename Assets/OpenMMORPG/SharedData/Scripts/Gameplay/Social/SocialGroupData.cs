@@ -9,7 +9,9 @@ namespace MultiplayerARPG
     {
         public int id;
         public string leaderId;
+#pragma warning disable UAC1009, UAC1015 // Unity has never saved this; Json.NET carries it, and [NonSerialized] would make Json.NET skip it.
         public Dictionary<string, SocialCharacterData> members;
+#pragma warning restore UAC1009, UAC1015
 
         public SocialGroupData()
         {

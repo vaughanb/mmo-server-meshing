@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG.MMO
 {
@@ -6,6 +7,7 @@ namespace MultiplayerARPG.MMO
     /// Validate character name and guild name, it will allow A-Z, a-z, and 0-9 by default, other characters won't be allowed
     /// You can modify this class or set `overrideCharacterNameValidating` and `overrideGuildNameValidating` to change how name validated
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static partial class NameExtensions
     {
         public delegate bool ValidateDelegate(string name);

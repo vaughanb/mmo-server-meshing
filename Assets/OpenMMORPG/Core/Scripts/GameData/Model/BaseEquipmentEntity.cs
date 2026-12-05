@@ -72,6 +72,8 @@ namespace MultiplayerARPG
         public UnityEvent onPlayReload = new UnityEvent();
         public UnityEvent onPlayReloaded = new UnityEvent();
         public UnityEvent onPlayCharge = new UnityEvent();
+        // Listened to from code only: EquipmentEntityItemEvent is not [Serializable], so this was never in the Inspector or saved.
+        [System.NonSerialized]
         public EquipmentEntityItemEvent onItemChanged = new EquipmentEntityItemEvent();
 
 #if UNITY_EDITOR

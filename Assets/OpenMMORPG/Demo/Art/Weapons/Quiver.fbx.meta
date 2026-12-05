@@ -3,12 +3,17 @@ guid: 5a5b5ab53c1af9e4d8a04285e985b7ee
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Quiver
+    second: {fileID: 2100000, guid: 290f2269904e11d4a815246777a6166a, type: 2}
   materials:
     materialImportMode: 1
     materialName: 1
     materialSearch: 0
-    materialLocation: 0
+    materialLocation: 1
     searchTexturesGlobally: 0
   animations:
     legacyGenerateAnimations: 4

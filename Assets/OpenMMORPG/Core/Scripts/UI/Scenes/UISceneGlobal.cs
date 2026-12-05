@@ -1,10 +1,12 @@
 ﻿using LiteNetLib;
 using System.Net.Sockets;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class UISceneGlobal : MonoBehaviour
     {
         public static UISceneGlobal Singleton { get; private set; }
@@ -169,7 +171,7 @@ namespace MultiplayerARPG
 
             Singleton.ShowMessageDialog(
                 LanguageManager.GetText(UITextKeys.UI_LABEL_DISCONNECTED.ToString()),
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 $"{errorMessage}\nRsn: {reason}\nErr: {socketErrorCode}\nMsg: {message}\nSrc: {source}",
 #else
                 LanguageManager.GetText(errorMessage.ToString()),

@@ -38,6 +38,12 @@ namespace OpenMMORPG.Tests
             return (TValue)FindField(type, fieldName, StaticFlags).GetValue(null);
         }
 
+        /// <summary>Sets a static field, including the hidden field behind a field-like event.</summary>
+        public static void SetStaticField(Type type, string fieldName, object value)
+        {
+            FindField(type, fieldName, StaticFlags).SetValue(null, value);
+        }
+
         /// <summary>Sets a property, including one with a private setter declared on a base type.</summary>
         public static void SetProperty(object target, string propertyName, object value)
         {

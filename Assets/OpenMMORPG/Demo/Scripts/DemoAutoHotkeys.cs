@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -48,7 +49,8 @@ namespace MultiplayerARPG.Demo
     /// component of its own, `DemoAutoAttackGlow`, which this added at runtime and which looked
     /// the slot up every frame.)
     /// </summary>
-    public class DemoAutoHotkeys : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class DemoAutoHotkeys : MonoBehaviour
     {
         [Tooltip("Hotkey ids in the order they should be filled. These are the kit's own slot ids.")]
         [SerializeField]

@@ -13,29 +13,90 @@ namespace MultiplayerARPG.MMO
     {
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
         /// <summary>
-        /// Load data repeatedly until it loaded
+        /// How many times a guild's storage is asked for while another request has it reserved, before this one gives up
+        /// </summary>
+        public const int LOAD_RESERVED_STORAGE_ATTEMPTS = 30;
+        /// <summary>
+        /// Milliseconds between two tries to load a storage
+        /// </summary>
+        internal int loadStorageRetryMillisecondsDelay = 100;
+
+        /// <summary>
+        /// Loads a storage's items from the database. A player's or a building's is asked for until it comes.
+        /// A guild's is reserved in the database by the request which reads it, until that request writes it back, so
+        /// that two map servers cannot change it at once. One which stays reserved is given up after
+        /// `LOAD_RESERVED_STORAGE_ATTEMPTS` tries: false, and the request which wanted it is refused.
+        /// A guild's storage which this returns true for is reserved: give it back with the update which writes it,
+        /// or with `ReleaseReservedStorage`
         /// </summary>
         /// <param name="storageId"></param>
         /// <returns></returns>
-        internal async UniTask LoadStorageRoutine(StorageId storageId)
+        internal async UniTask<bool> LoadStorageRoutine(StorageId storageId)
         {
+            bool reserves = storageId.storageType == StorageType.Guild;
             if (_loadingStorageIds.Contains(storageId))
             {
                 do { await UniTask.Delay(100); } while (_loadingStorageIds.Contains(storageId));
-                return;
+                // What the other request loaded is there for this one too. Not a guild's: that is reserved for the
+                // other request, this one takes its own turn
+                if (!reserves)
+                    return true;
             }
             _loadingStorageIds.Add(storageId);
-            DatabaseApiResult<GetStorageItemsResp> resp;
-            do
+            try
             {
-                resp = await DatabaseClient.GetStorageItemsAsync(new GetStorageItemsReq()
+                int attempts = 0;
+                while (true)
+                {
+                    DatabaseApiResult<GetStorageItemsResp> resp = await DatabaseClient.GetStorageItemsAsync(new GetStorageItemsReq()
+                    {
+                        StorageType = storageId.storageType,
+                        StorageOwnerId = storageId.storageOwnerId,
+                    });
+                    if (resp.IsSuccess)
+                    {
+                        ServerStorageHandlers.SetStorageItems(storageId, resp.Response.StorageItems);
+                        return true;
+                    }
+                    // Asking again at once, for ever, kept the request and its connection in memory and the database busy
+                    if (reserves && ++attempts >= LOAD_RESERVED_STORAGE_ATTEMPTS)
+                        return false;
+                    if (loadStorageRetryMillisecondsDelay > 0)
+                        await UniTask.Delay(loadStorageRetryMillisecondsDelay);
+                }
+            }
+            finally
+            {
+                _loadingStorageIds.TryRemove(storageId);
+            }
+        }
+
+        /// <summary>
+        /// Gives back a guild's storage which a request reserved by reading it and then did not write: puts back what
+        /// was read, here and in the database, which is what lets the reservation go. Does nothing when nothing was
+        /// reserved (`reservedStorageItems` is null)
+        /// </summary>
+        internal async UniTask ReleaseReservedStorage(StorageId storageId, List<CharacterItem> reservedStorageItems)
+        {
+            if (reservedStorageItems == null)
+                return;
+            try
+            {
+                ServerStorageHandlers.SetStorageItems(storageId, reservedStorageItems);
+                DatabaseApiResult result = await DatabaseClient.UpdateStorageItemsAsync(new UpdateStorageItemsReq()
                 {
                     StorageType = storageId.storageType,
                     StorageOwnerId = storageId.storageOwnerId,
+                    StorageItems = reservedStorageItems,
+                    DeleteStorageReservation = true,
                 });
-            } while (!resp.IsSuccess);
-            ServerStorageHandlers.SetStorageItems(storageId, resp.Response.StorageItems);
-            _loadingStorageIds.TryRemove(storageId);
+                if (result.IsError)
+                    Logging.LogError(LogTag, $"Storage [{storageId}] could not be given back, it stays reserved until the servers restart");
+            }
+            catch (System.Exception ex)
+            {
+                Logging.LogError(LogTag, $"Storage [{storageId}] could not be given back\n{ex.Message}\n{ex.StackTrace}");
+            }
         }
 #endif
 
@@ -100,6 +161,133 @@ namespace MultiplayerARPG.MMO
             _loadedGuildTimes[id] = Time.unscaledTime;
             ServerGuildHandlers.SetGuild(id, resp.Response.GuildData);
             _loadingGuildIds.TryRemove(id);
+        }
+
+        /// <summary>
+        /// Reloads the cached parties and guilds whose cache time ran out, and forgets the ones nobody in this map
+        /// belongs to or is invited to
+        /// </summary>
+        private void UpdateSocialGroupCaches(float currentTime)
+        {
+            foreach (var kv in _loadedPartyTimes)
+            {
+                if (currentTime - kv.Value > PARTY_CACHE_EXPIRING && !_loadingPartyIds.Contains(kv.Key))
+                {
+                    if (IsPartyInUse(kv.Key))
+                    {
+                        LoadPartyRoutine(kv.Key).Forget();
+                    }
+                    else
+                    {
+                        // Nobody of it is in this map, it is loaded when one of them enters. Loading it again
+                        // would go on until the server stops, for every party there ever was, disbanded ones too
+                        _loadedPartyTimes.TryRemove(kv.Key, out _);
+                        ServerPartyHandlers.RemoveParty(kv.Key);
+                    }
+                }
+            }
+            foreach (var kv in _loadedGuildTimes)
+            {
+                if (currentTime - kv.Value > GUILD_CACHE_EXPIRING && !_loadingGuildIds.Contains(kv.Key))
+                {
+                    if (IsGuildInUse(kv.Key))
+                    {
+                        LoadGuildRoutine(kv.Key).Forget();
+                    }
+                    else
+                    {
+                        // Nobody of it is in this map, it is loaded when one of them enters
+                        _loadedGuildTimes.TryRemove(kv.Key, out _);
+                        ServerGuildHandlers.RemoveGuild(kv.Key);
+                    }
+                }
+            }
+            // The parties and guilds which were made in this map were never loaded, so nothing above forgets them
+            if (currentTime - _lastForgetUnusedSocialGroupsTime >= PARTY_CACHE_EXPIRING)
+            {
+                _lastForgetUnusedSocialGroupsTime = currentTime;
+                foreach (PartyData party in ServerPartyHandlers.GetParties())
+                {
+                    if (party != null && !_loadedPartyTimes.ContainsKey(party.id) && !_loadingPartyIds.Contains(party.id) && !IsPartyInUse(party.id))
+                        ServerPartyHandlers.RemoveParty(party.id);
+                }
+                foreach (GuildData guild in ServerGuildHandlers.GetGuilds())
+                {
+                    if (guild != null && !_loadedGuildTimes.ContainsKey(guild.id) && !_loadingGuildIds.Contains(guild.id) && !IsGuildInUse(guild.id))
+                        ServerGuildHandlers.RemoveGuild(guild.id);
+                }
+                ForgetUnusedGuildStorages();
+            }
+        }
+
+        /// <summary>
+        /// Forgets the storages of the guilds which have no member in this map. Nothing else does: a guild's storage
+        /// which was read once would stay, with its items, for every guild which ever had a member here, until the
+        /// server stops. It is read from the database again when one of them opens it or changes it
+        /// </summary>
+        private void ForgetUnusedGuildStorages()
+        {
+            if (!(ServerStorageHandlers is MMOServerStorageHandlers storageHandlers))
+                return;
+            // The keys of a concurrent dictionary are a copy, so removing while going through them is safe
+            foreach (StorageId storageId in storageHandlers.GetAllStorageItems().Keys)
+            {
+                if (storageId.storageType != StorageType.Guild)
+                    continue;
+                // A request is reading or writing it, it puts it back when it is done. The next pass looks again
+                if (_loadingStorageIds.Contains(storageId) || savingStorageIds.Contains(storageId))
+                    continue;
+                // Not a guild's ID: not one this knows how to ask about, leave it
+                if (!int.TryParse(storageId.storageOwnerId, out int guildId) || IsGuildInUse(guildId))
+                    continue;
+                storageHandlers.RemoveGuildStorage(storageId);
+            }
+        }
+
+        /// <summary>
+        /// Loads the party and the guild of a player who was just registered, when this map does not have them.
+        /// Entering does not load one this map already has, and until the player is registered nobody here counts as
+        /// belonging to it, so the pass above can forget it in between. Nothing else would load it again while the
+        /// player stays, and the map would go without it: no party or guild chat, no shared experience
+        /// </summary>
+        private void LoadMissingSocialGroups(IPlayerCharacterData playerCharacter)
+        {
+            if (playerCharacter == null)
+                return;
+            if (playerCharacter.PartyId > 0 && !ServerPartyHandlers.ContainsParty(playerCharacter.PartyId))
+                LoadPartyRoutine(playerCharacter.PartyId).Forget();
+            if (playerCharacter.GuildId > 0 && !ServerGuildHandlers.ContainsGuild(playerCharacter.GuildId))
+                LoadGuildRoutine(playerCharacter.GuildId).Forget();
+        }
+
+        /// <summary>
+        /// Is a member of the party in this map, or someone who was invited to it?
+        /// </summary>
+        private bool IsPartyInUse(int partyId)
+        {
+            foreach (IPlayerCharacterData playerCharacter in ServerUserHandlers.GetPlayerCharacters())
+            {
+                if (playerCharacter == null)
+                    continue;
+                if (playerCharacter.PartyId == partyId || ServerPartyHandlers.HasPartyInvitation(partyId, playerCharacter.Id))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Is a member of the guild in this map, or someone who was invited to it?
+        /// </summary>
+        private bool IsGuildInUse(int guildId)
+        {
+            foreach (IPlayerCharacterData playerCharacter in ServerUserHandlers.GetPlayerCharacters())
+            {
+                if (playerCharacter == null)
+                    continue;
+                if (playerCharacter.GuildId == guildId || ServerGuildHandlers.HasGuildInvitation(guildId, playerCharacter.Id))
+                    return true;
+            }
+            return false;
         }
 #endif
 

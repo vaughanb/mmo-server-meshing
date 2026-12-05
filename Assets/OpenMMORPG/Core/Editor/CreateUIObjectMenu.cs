@@ -1,4 +1,5 @@
-﻿using UnityEditor;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,6 +9,7 @@ using TMPro;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class CreateUIObjectMenu
     {
         private const string kUILayerName = "UI";

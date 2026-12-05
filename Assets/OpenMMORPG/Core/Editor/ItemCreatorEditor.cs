@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -6,6 +7,7 @@ using UtilsComponents;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class ItemCreatorEditor : EditorWindow
     {
         private string fileName;

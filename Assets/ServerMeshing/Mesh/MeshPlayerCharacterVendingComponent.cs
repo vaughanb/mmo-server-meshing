@@ -159,18 +159,16 @@ namespace MultiplayerARPG.MMO.Mesh
                 return UITextKeys.UI_ERROR_INVALID_DATA;
             if (index < 0 || index >= _items.Count)
                 return UITextKeys.UI_ERROR_INVALID_ITEM_INDEX;
-            VendingItem entry = _items[index];
-            if (entry.item.id != itemId || entry.price != price)
-                return UITextKeys.UI_ERROR_INVALID_ITEM_DATA; // the list changed after the buyer's cell last heard it
-            int inventoryIndex = Entity.NonEquipItems.IndexOf(entry.item.id);
-            if (inventoryIndex < 0)
-                return UITextKeys.UI_ERROR_INVALID_ITEM_DATA;
-            if (!Entity.DecreaseItemsByIndex(inventoryIndex, entry.item.amount, true))
+            // The entry as the buyer's cell last heard it (the list may have changed since), out of the bag in exactly
+            // the listed amount or not at all: MeshVending.TakeListed.
+            UITextKeys refused = MeshVending.TakeListed(Entity, _items[index], itemId, price, out sold);
+            if (refused == UITextKeys.UI_ERROR_NOT_ENOUGH_ITEMS)
             {
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_NOT_ENOUGH_ITEMS);
                 return UITextKeys.UI_ERROR_INVALID_ITEM_DATA;
             }
-            sold = entry.item;
+            if (refused != UITextKeys.NONE)
+                return refused;
             _items.RemoveAt(index);
             if (_items.Count <= 0)
                 StopVending(); // sold out, as the kit's sale ends it; the sign in the snapshot closes it across the line
@@ -210,6 +208,14 @@ namespace MultiplayerARPG.MMO.Mesh
                 return;
             if (!vendor.VendingComponent.Data.isStarted)
                 return;
+            // Kit 1.4.0: not its own shop, and only within reach of the vendor (a puppet stands where its owner does).
+            if (vendor == Entity)
+                return;
+            if (!Entity.IsGameEntityInDistance(vendor))
+            {
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CHARACTER_IS_TOO_FAR);
+                return;
+            }
             CmdUnsubscribe();
             _store = vendor.VendingComponent;
             if (!(_store is MeshPlayerCharacterVendingComponent store))
@@ -246,8 +252,17 @@ namespace MultiplayerARPG.MMO.Mesh
         protected new void CmdBuyItem(int index)
         {
 #if UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES
-            if (!(_store is MeshPlayerCharacterVendingComponent store) || store.Entity == null)
+            // Kit 1.4.0: the shop must still be open and the vendor within reach, on this cell or across a line.
+            if (!(_store is MeshPlayerCharacterVendingComponent store) || store.Entity == null || !store.Data.isStarted)
+            {
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CHARACTER_NOT_FOUND);
                 return;
+            }
+            if (!Entity.IsGameEntityInDistance(store.Entity))
+            {
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CHARACTER_IS_TOO_FAR);
+                return;
+            }
             if (!store.IsPuppet || Mesh == null)
             {
                 store.SellItem(this, index); // the kit's sale, both sides on this cell
@@ -261,6 +276,11 @@ namespace MultiplayerARPG.MMO.Mesh
                 return;
             }
             VendingItem entry = items[index];
+            if (entry.price < 0)
+            {
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_INVALID_ITEM_DATA);
+                return;
+            }
             if (Entity.Gold < entry.price)
             {
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_NOT_ENOUGH_GOLD);

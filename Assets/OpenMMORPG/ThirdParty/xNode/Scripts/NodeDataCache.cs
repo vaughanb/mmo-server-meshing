@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace XNode {
     /// <summary> Precaches reflection data in editor so we won't have to do it runtime </summary>
+    [NoAutoStaticsCleanup]
     public static class NodeDataCache {
         private static PortDataCache portDataCache;
         private static Dictionary<System.Type, Dictionary<string, string>> formerlySerializedAsCache;
@@ -144,7 +146,12 @@ namespace XNode {
             portDataCache = new PortDataCache();
             System.Type baseType = typeof(Node);
             List<System.Type> nodeTypes = new List<System.Type>();
-            System.Reflection.Assembly[] assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+#if UNITY_6000_4_OR_NEWER
+            // AppDomain.GetAssemblies can return assemblies Unity has unloaded; 6.4 added this public replacement.
+            IEnumerable<Assembly> assemblies = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+#else
+            IEnumerable<Assembly> assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+#endif
 
             // Loop through assemblies and add node types to list
             foreach (Assembly assembly in assemblies) {

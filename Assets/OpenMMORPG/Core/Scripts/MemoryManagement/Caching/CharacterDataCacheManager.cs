@@ -1,9 +1,11 @@
 ﻿using System.Collections.Concurrent;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public static class CharacterDataCacheManager
+    [AutoStaticsCleanup]
+    public static partial class CharacterDataCacheManager
     {
         private static readonly ConcurrentDictionary<int, CharacterDataCache> s_caches = new ConcurrentDictionary<int, CharacterDataCache>();
 

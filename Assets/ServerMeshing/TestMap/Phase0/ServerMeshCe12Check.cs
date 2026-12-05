@@ -50,7 +50,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 return;
             if (!(BaseGameNetworkManager.Singleton is MeshMapNetworkManager))
                 return;
-            if (FindFirstObjectByType<ServerMeshCe12Check>() != null)
+            if (FindAnyObjectByType<ServerMeshCe12Check>() != null)
                 return;
             GameObject go = new GameObject(ObjectName);
             DontDestroyOnLoad(go);

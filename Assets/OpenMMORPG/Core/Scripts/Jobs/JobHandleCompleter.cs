@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
     [DefaultExecutionOrder(int.MaxValue)]
-    public class JobHandleCompleter : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class JobHandleCompleter : MonoBehaviour
     {
         private static JobHandleCompleter s_singleton;
         public static JobHandleCompleter Singleton

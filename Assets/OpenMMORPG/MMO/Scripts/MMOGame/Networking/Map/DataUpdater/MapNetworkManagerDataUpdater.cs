@@ -3,11 +3,13 @@
 using Cysharp.Threading.Tasks;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO
 {
-    public class MapNetworkManagerDataUpdater : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class MapNetworkManagerDataUpdater : MonoBehaviour
     {
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
         internal static readonly HashSet<BuildingDataUpdater> BuildingDataUpdaters = new HashSet<BuildingDataUpdater>();

@@ -90,7 +90,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Monsters error: " + error + "; nothing placed");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshMonsterPlacer>() != null)
+            if (FindAnyObjectByType<ServerMeshMonsterPlacer>() != null)
                 return;
             GameObject go = new GameObject(PlacerObjectName);
             DontDestroyOnLoad(go);
@@ -312,7 +312,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private bool TryRegisterPrefab(MeshMapNetworkManager mesh, out string error)
         {
-            MonsterSpawnArea[] areas = FindObjectsByType<MonsterSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            MonsterSpawnArea[] areas = GenericUtils.FindObjects<MonsterSpawnArea>(FindObjectsInactive.Include);
             string[] keys = new string[areas.Length];
             for (int i = 0; i < areas.Length; ++i)
                 keys[i] = HierarchyKey(areas[i].transform);

@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 #if ENABLE_INPUT_SYSTEM
@@ -8,7 +9,8 @@ using UnityEngine.SceneManagement;
 
 namespace MultiplayerARPG
 {
-    public class EventSystemManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class EventSystemManager : MonoBehaviour
     {
         public static EventSystem CurrentEventSystem;
         public static event System.Action onEventSystemReady;
@@ -38,7 +40,7 @@ namespace MultiplayerARPG
                 return;
 
             await UniTask.SwitchToMainThread();
-            CurrentEventSystem = FindFirstObjectByType<EventSystem>();
+            CurrentEventSystem = FindAnyObjectByType<EventSystem>();
             // Create a new event system
             if (CurrentEventSystem == null)
             {

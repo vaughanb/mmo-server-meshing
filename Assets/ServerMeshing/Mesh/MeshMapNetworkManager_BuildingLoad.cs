@@ -47,7 +47,7 @@ namespace MultiplayerARPG.MMO.Mesh
             _sceneBuildings.Clear();
             if (IsAllocate)
                 return;
-            BuildingEntity[] inScene = FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None);
+            BuildingEntity[] inScene = GenericUtils.FindObjects<BuildingEntity>();
             for (int i = 0; i < inScene.Length; ++i)
             {
                 if (inScene[i] != null && inScene[i].IsSceneObject)
@@ -225,7 +225,7 @@ namespace MultiplayerARPG.MMO.Mesh
             await UniTask.WhenAll(tail);
             _sceneBuildings.Clear();
             // The updaters of every in-scene building, after the read (decision 3's invariant).
-            BuildingEntity[] inScene = FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None);
+            BuildingEntity[] inScene = GenericUtils.FindObjects<BuildingEntity>();
             for (int i = 0; i < inScene.Length; ++i)
             {
                 BuildingEntity b = inScene[i];

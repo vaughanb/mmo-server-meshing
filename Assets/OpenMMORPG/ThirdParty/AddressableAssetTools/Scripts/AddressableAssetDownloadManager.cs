@@ -322,7 +322,11 @@ namespace Insthync.AddressableAssetTools
                             Debug.LogError($"Unable to load shader variant collection {runtimeKey} {loadSvcOp.OperationException}");
                             continue;
                         }
+                        // Unity 7 marks WarmUp obsolete in favour of GraphicsStateCollection. That warms up a different,
+                        // recorded asset, not the ShaderVariantCollections these settings list, so keep calling WarmUp.
+#pragma warning disable CS0618
                         svc.WarmUp();
+#pragma warning restore CS0618
                         Debug.Log($"Warmed up shader variant collection {svc.name}");
                     }
                     catch (System.Exception ex)

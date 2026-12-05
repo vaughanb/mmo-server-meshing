@@ -45,7 +45,11 @@ namespace MultiplayerARPG
             JobHandle handle = RaycastCommand.ScheduleBatch(tempCommands, _raycastResults, 1, 1);
             handle.Complete();
             tempCommands.Dispose();
+#if UNITY_6000_3_OR_NEWER
             if (_raycastResults[0].colliderEntityId != EntityId.None)
+#else
+            if (_raycastResults[0].colliderInstanceID != 0)
+#endif
             {
                 result.point = _raycastResults[0].point;
                 result.normal = _raycastResults[0].normal;
@@ -78,7 +82,11 @@ namespace MultiplayerARPG
             int length = _allocSize;
             for (int i = 0; i < _raycastResults.Length; ++i)
             {
+#if UNITY_6000_3_OR_NEWER
                 if (_raycastResults[i].colliderEntityId == EntityId.None)
+#else
+                if (_raycastResults[i].colliderInstanceID == 0)
+#endif
                 {
                     length = i;
                     break;
@@ -112,7 +120,11 @@ namespace MultiplayerARPG
             int length = _allocSize;
             for (int i = 0; i < _overlapResults.Length; ++i)
             {
+#if UNITY_6000_4_OR_NEWER
+                if (_overlapResults[i].entityId == EntityId.None)
+#else
                 if (_overlapResults[i].instanceID == 0)
+#endif
                 {
                     length = i;
                     break;

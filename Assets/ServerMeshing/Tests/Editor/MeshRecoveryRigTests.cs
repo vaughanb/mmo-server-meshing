@@ -31,6 +31,38 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
         }
 
         [Test]
+        public void EditorRole_TakesTheRigsSecretOnlyWhenTheKitWouldStartWithIt()
+        {
+            Assert.That(ServerMeshEditorRole.UsableSecret(new string('x', ServerSecret.MinimumLength)), Is.True);
+            Assert.That(ServerMeshEditorRole.UsableSecret("  " + new string('x', ServerSecret.MinimumLength) + "\n"), Is.True);
+            Assert.That(ServerMeshEditorRole.UsableSecret(new string('x', ServerSecret.MinimumLength - 1)), Is.False);
+            Assert.That(ServerMeshEditorRole.UsableSecret(new string(' ', 40)), Is.False);
+            Assert.That(ServerMeshEditorRole.UsableSecret(null), Is.False);
+            Assert.That(ServerMeshEditorRole.EnvSecret, Is.EqualTo(ProcessArguments.CONFIG_SERVER_SECRET));
+            Assert.That(ServerMeshEditorRole.SecretMinimumLength, Is.EqualTo(ServerSecret.MinimumLength));
+        }
+
+        [Test]
+        public void EditorRole_OpenLogin_TurnsOffThePerAddressLimitsAndLeavesTheRest()
+        {
+            LoginFloodProtectionSettings limits = new LoginFloodProtectionSettings();
+            int perConnection = limits.loginMaxRequestsPerConnection, queue = limits.loginMaxQueue;
+
+            ServerMeshEditorRole.OpenLogin(limits);
+
+            Assert.That(limits.loginMaxConnectionsPerAddress, Is.EqualTo(0));
+            Assert.That(limits.loginMaxAttemptsPerAddress, Is.EqualTo(0));
+            Assert.That(limits.loginFailuresPerAddress, Is.EqualTo(0));
+            Assert.That(limits.registerMaxAttemptsPerAddress, Is.EqualTo(0));
+            Assert.That(limits.registerMaxAccountsPerAddress, Is.EqualTo(0));
+            Assert.That(limits.loginMaxRequestsPerConnection, Is.EqualTo(perConnection), "what one connection may ask stays limited");
+            Assert.That(limits.loginMaxQueue, Is.EqualTo(queue));
+            Assert.That(ServerMeshEditorRole.LimitsOff(" 0 "), Is.True);
+            Assert.That(ServerMeshEditorRole.LimitsOff("1"), Is.False);
+            Assert.That(ServerMeshEditorRole.LimitsOff(null), Is.False);
+        }
+
+        [Test]
         public void RecoveryWait_KeepsWaitingWithinTheBudget_AndSaysWhatItDid()
         {
             Assert.That(MeshRecoveryWait.KeepWaiting(true, 3f, 15f), Is.True);

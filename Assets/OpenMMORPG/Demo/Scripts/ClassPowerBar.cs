@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +24,8 @@ namespace MultiplayerARPG
     ///
     /// Wired onto the HUD, the character sheet and both party frames by `DemoHudBuilder` (Build HUD).
     /// </summary>
-    public class ClassPowerBar : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class ClassPowerBar : MonoBehaviour
     {
         [Tooltip("The kit UI whose MP bar this is: a UICharacter or a UISocialCharacter.")]
         public MonoBehaviour source;

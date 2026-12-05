@@ -222,7 +222,7 @@ namespace MultiplayerARPG
 
         private static AudioListener FindListener()
         {
-            foreach (AudioListener listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            foreach (AudioListener listener in GenericUtils.FindObjects<AudioListener>())
             {
                 if (listener.isActiveAndEnabled)
                     return listener;

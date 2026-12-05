@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Security;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -13,7 +14,8 @@ namespace MultiplayerARPG.MMO
 {
     [RequireComponent(typeof(LogGUI))]
     [DefaultExecutionOrder(DefaultExecutionOrders.MMO_SERVER_INSTANCE)]
-    public class MMOServerInstance : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class MMOServerInstance : MonoBehaviour
     {
         public static MMOServerInstance Singleton { get; protected set; }
 
@@ -44,6 +46,13 @@ namespace MultiplayerARPG.MMO
         private string webSocketCertPath = string.Empty;
         [SerializeField]
         private string webSocketCertPassword = string.Empty;
+#if UNITY_EDITOR
+        // Editor only, so it is not in a build: a field in a build ships inside every client. A server outside the editor
+        // needs `serverSecret` in Config/serverConfig.json, in the `serverSecret` environment variable or with -serverSecret
+        [SerializeField]
+        [Tooltip("The secret which the editor's servers share. Leave it empty: the editor then makes a random one for each Play session and gives it to the map servers it spawns. Set it only when a server which you start yourself (another build, another editor, the .NET host) has to join the editor's servers, and give that server the same one. This field is for testing in the editor and is not in builds. It is saved in the project, so do not put a real deployment's secret here. For a real deployment set `serverSecret` in Config/serverConfig.json, in the `serverSecret` environment variable or with -serverSecret.")]
+        private string serverSecret = string.Empty;
+#endif
 
 
         public LoginNetworkManager LoginNetworkManager
@@ -53,7 +62,7 @@ namespace MultiplayerARPG.MMO
                 if (loginNetworkManager == null)
                     loginNetworkManager = GetComponentInChildren<LoginNetworkManager>();
                 if (loginNetworkManager == null)
-                    loginNetworkManager = FindFirstObjectByType<LoginNetworkManager>();
+                    loginNetworkManager = FindAnyObjectByType<LoginNetworkManager>();
                 return loginNetworkManager;
             }
         }
@@ -64,7 +73,7 @@ namespace MultiplayerARPG.MMO
                 if (centralNetworkManager == null)
                     centralNetworkManager = GetComponentInChildren<CentralNetworkManager>();
                 if (centralNetworkManager == null)
-                    centralNetworkManager = FindFirstObjectByType<CentralNetworkManager>();
+                    centralNetworkManager = FindAnyObjectByType<CentralNetworkManager>();
                 return centralNetworkManager;
             }
         }
@@ -75,7 +84,7 @@ namespace MultiplayerARPG.MMO
                 if (mapSpawnNetworkManager == null)
                     mapSpawnNetworkManager = GetComponentInChildren<MapSpawnNetworkManager>();
                 if (mapSpawnNetworkManager == null)
-                    mapSpawnNetworkManager = FindFirstObjectByType<MapSpawnNetworkManager>();
+                    mapSpawnNetworkManager = FindAnyObjectByType<MapSpawnNetworkManager>();
                 return mapSpawnNetworkManager;
             }
         }
@@ -86,7 +95,7 @@ namespace MultiplayerARPG.MMO
                 if (mapNetworkManager == null)
                     mapNetworkManager = GetComponentInChildren<MapNetworkManager>();
                 if (mapNetworkManager == null)
-                    mapNetworkManager = FindFirstObjectByType<MapNetworkManager>();
+                    mapNetworkManager = FindAnyObjectByType<MapNetworkManager>();
                 return mapNetworkManager;
             }
         }
@@ -120,6 +129,28 @@ namespace MultiplayerARPG.MMO
         {
             get => webSocketCertPassword;
             set => webSocketCertPassword = value;
+        }
+#if UNITY_EDITOR
+        /// <summary>
+        /// The inspector's server secret, which is for testing in the editor only. What the servers use is `ServerSecret.Value`
+        /// </summary>
+        public string ServerSecretForTesting
+        {
+            get => serverSecret;
+            set => serverSecret = value;
+        }
+#endif
+
+        private string InspectorServerSecret
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return serverSecret;
+#else
+                return string.Empty;
+#endif
+            }
         }
 
         private LogGUI _cacheLogGUI;
@@ -173,8 +204,11 @@ namespace MultiplayerARPG.MMO
             GameInstance.OnGameDataLoadedEvent += OnGameDataLoaded;
 #endif
 
-            // Always accept SSL
+#if UNITY_EDITOR && !NET5_0_OR_GREATER
+            // Mono's ClientWebSocket goes through HttpWebRequest, which uses this callback. CoreCLR (Unity 7) marks
+            // ServicePointManager obsolete (SYSLIB0014): it no longer affects ClientWebSocket, SslStream or HttpClient.
             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback((sender, certificate, chain, policyErrors) => { return true; });
+#endif
 
             // Setup custom database client
             if (customDatabaseClientSource == null)
@@ -302,6 +336,12 @@ namespace MultiplayerARPG.MMO
                 }
                 currentServerConfig.webSocketCertPassword = webSocketCertPassword;
 
+                // The secret which the servers of this deployment share: command line, environment, config file, then the inspector.
+                // It is not written to a new config file, only its key is, so that it can be found there
+                ServerSecret.Apply(args, currentServerConfig.serverSecret, InspectorServerSecret);
+                if (currentServerConfig.serverSecret == null)
+                    currentServerConfig.serverSecret = string.Empty;
+
                 // Central network address
                 string centralAddress;
                 if (ConfigReader.ReadArgs(args, ProcessArguments.ARG_CENTRAL_ADDRESS, out centralAddress, MapNetworkManager.clusterServerAddress))
@@ -365,6 +405,33 @@ namespace MultiplayerARPG.MMO
                     loginNetworkManager.maxConnections = loginMaxConnections = currentServerConfig.loginMaxConnections.Value;
                 }
                 currentServerConfig.loginMaxConnections = loginMaxConnections;
+
+                // Login flood protection
+                LoginFloodProtectionSettings floodProtection = LoginNetworkManager.floodProtection;
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_MAX_CONNECTIONS_PER_ADDRESS, ref currentServerConfig.loginMaxConnectionsPerAddress, ref floodProtection.loginMaxConnectionsPerAddress);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_MAX_REQUESTS_PER_CONNECTION, ref currentServerConfig.loginMaxRequestsPerConnection, ref floodProtection.loginMaxRequestsPerConnection);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_REQUEST_WINDOW_SECONDS, ref currentServerConfig.loginRequestWindowSeconds, ref floodProtection.loginRequestWindowSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_MAX_ATTEMPTS_PER_ADDRESS, ref currentServerConfig.loginMaxAttemptsPerAddress, ref floodProtection.loginMaxAttemptsPerAddress);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_ATTEMPT_WINDOW_SECONDS, ref currentServerConfig.loginAttemptWindowSeconds, ref floodProtection.loginAttemptWindowSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_FAILURES_PER_ADDRESS, ref currentServerConfig.loginFailuresPerAddress, ref floodProtection.loginFailuresPerAddress);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_FAILURES_PER_USERNAME, ref currentServerConfig.loginFailuresPerUsername, ref floodProtection.loginFailuresPerUsername);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_FAILURE_WINDOW_SECONDS, ref currentServerConfig.loginFailureWindowSeconds, ref floodProtection.loginFailureWindowSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_BACKOFF_SECONDS, ref currentServerConfig.loginBackoffSeconds, ref floodProtection.loginBackoffSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_BACKOFF_MAX_SECONDS, ref currentServerConfig.loginBackoffMaxSeconds, ref floodProtection.loginBackoffMaxSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_LOGIN_MAX_QUEUE, ref currentServerConfig.loginMaxQueue, ref floodProtection.loginMaxQueue);
+                ReadLoginSetting(args, ProcessArguments.ARG_REGISTER_MAX_ATTEMPTS_PER_ADDRESS, ref currentServerConfig.registerMaxAttemptsPerAddress, ref floodProtection.registerMaxAttemptsPerAddress);
+                ReadLoginSetting(args, ProcessArguments.ARG_REGISTER_ATTEMPT_WINDOW_SECONDS, ref currentServerConfig.registerAttemptWindowSeconds, ref floodProtection.registerAttemptWindowSeconds);
+                ReadLoginSetting(args, ProcessArguments.ARG_REGISTER_MAX_ACCOUNTS_PER_ADDRESS, ref currentServerConfig.registerMaxAccountsPerAddress, ref floodProtection.registerMaxAccountsPerAddress);
+                ReadLoginSetting(args, ProcessArguments.ARG_REGISTER_ACCOUNT_WINDOW_SECONDS, ref currentServerConfig.registerAccountWindowSeconds, ref floodProtection.registerAccountWindowSeconds);
+                if (ConfigReader.ReadArgs(args, ProcessArguments.ARG_LOGIN_EXEMPT_LOOPBACK, out bool loginExemptLoopback, floodProtection.loginExemptLoopback))
+                {
+                    floodProtection.loginExemptLoopback = loginExemptLoopback;
+                }
+                else if (currentServerConfig.loginExemptLoopback.HasValue)
+                {
+                    floodProtection.loginExemptLoopback = currentServerConfig.loginExemptLoopback.Value;
+                }
+                currentServerConfig.loginExemptLoopback = floodProtection.loginExemptLoopback;
 
                 // Central map spawn timeout (milliseconds)
                 int mapSpawnMillisecondsTimeout;
@@ -687,6 +754,14 @@ namespace MultiplayerARPG.MMO
                         databaseNetworkManager.networkPort = databaseManagerPort = currentServerConfig.databaseManagerPort.Value;
                     }
                     currentServerConfig.databaseManagerPort = databaseManagerPort;
+
+                    // Rounds of the password hash
+                    ReadLoginSetting(args, ProcessArguments.ARG_PASSWORD_HASH_ITERATIONS, ref currentServerConfig.passwordHashIterations, ref databaseNetworkManager.passwordHashIterations);
+
+                    // How long the database server keeps what nobody uses
+                    int cacheIdleSeconds = Mathf.RoundToInt(databaseNetworkManager.CacheIdleSeconds);
+                    ReadLoginSetting(args, ProcessArguments.ARG_CACHE_IDLE_SECONDS, ref currentServerConfig.cacheIdleSeconds, ref cacheIdleSeconds);
+                    databaseNetworkManager.CacheIdleSeconds = cacheIdleSeconds;
                 }
 
                 LogFileName = "Log";
@@ -749,6 +824,9 @@ namespace MultiplayerARPG.MMO
             }
             else
             {
+                // Never a secret which everyone knows: without one in the inspector, a random one for this Play session
+                ServerSecret.SetForEditor(InspectorServerSecret);
+
                 if (!useCustomDatabaseClient)
                     databaseNetworkManager.SetDatabaseByOptionIndex(databaseOptionIndex);
 
@@ -840,6 +918,23 @@ namespace MultiplayerARPG.MMO
             DatabaseNetworkManager.GuildMemberRoles = GameInstance.Singleton.SocialSystemSetting.GuildMemberRoles;
             DatabaseNetworkManager.GuildExpTree = GameInstance.Singleton.SocialSystemSetting.GuildExpTable.expTree;
 
+            // Every server needs the deployment's secret, and a short one can be guessed. Not in the editor, where the servers are for testing
+            bool startingAnyServer = _startingDatabaseServer || _startingCentralServer || _startingLoginServer || _startingMapSpawnServer || _startingMapServer;
+            if (startingAnyServer && !Application.isEditor)
+            {
+                string serverSecretProblem = ServerSecret.Problem(ServerSecret.Value);
+                if (serverSecretProblem != null)
+                {
+                    Logging.LogError(nameof(MMOServerInstance), "Not starting: " + serverSecretProblem);
+                    Application.Quit(1);
+                    return;
+                }
+                // Say what was left at the kit's defaults
+                RestDatabaseClient restDatabaseClient = _customDatabaseClient as RestDatabaseClient;
+                if (useCustomDatabaseClient && restDatabaseClient != null)
+                    ServerSecurityWarnings.Log(nameof(MMOServerInstance), ServerSecurityWarnings.ForDatabaseApiKey(restDatabaseClient.secretKey));
+            }
+
             if (_startingDatabaseServer)
             {
                 // Start database manager server
@@ -920,6 +1015,19 @@ namespace MultiplayerARPG.MMO
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
         #region Server functions
 
+        /// <summary>
+        /// One number setting of the login server: the argument wins, then the config file, then
+        /// the value on the prefab. The value in use is written back for the config file.
+        /// </summary>
+        private static void ReadLoginSetting(string[] args, string argName, ref int? configValue, ref int value)
+        {
+            if (ConfigReader.ReadArgs(args, argName, out int argValue, value))
+                value = argValue;
+            else if (configValue.HasValue)
+                value = configValue.Value;
+            configValue = value;
+        }
+
         public void StartLoginServer()
         {
             loginNetworkManager.useWebSocket = UseWebSocket;
@@ -927,6 +1035,8 @@ namespace MultiplayerARPG.MMO
             loginNetworkManager.webSocketCertificateFilePath = WebSocketCertificateFilePath;
             loginNetworkManager.webSocketCertificatePassword = WebSocketCertificatePassword;
             loginNetworkManager.StartServer();
+            if (!Application.isEditor)
+                ServerSecurityWarnings.Log(nameof(MMOServerInstance), ServerSecurityWarnings.ForConnectKey("login", loginNetworkManager.ServerTransport));
         }
         public void StartCentralServer()
         {
@@ -953,6 +1063,8 @@ namespace MultiplayerARPG.MMO
             MapNetworkManager.ChannelId = startingChannelId;
 #endif
             MapNetworkManager.StartServer();
+            if (!Application.isEditor)
+                ServerSecurityWarnings.Log(nameof(MMOServerInstance), ServerSecurityWarnings.ForConnectKey("map", MapNetworkManager.ServerTransport));
         }
 
         public void StartDatabaseManagerServer()

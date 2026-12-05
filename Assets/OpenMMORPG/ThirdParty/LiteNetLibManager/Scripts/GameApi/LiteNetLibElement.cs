@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace LiteNetLibManager
 {
+    [System.Serializable]
     public abstract class LiteNetLibElement
     {
         private bool _isSetup;

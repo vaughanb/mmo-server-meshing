@@ -18,6 +18,7 @@
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableEvent<T0> : SerializableEventBase
     {
         public void Invoke(T0 arg0)
@@ -34,6 +35,7 @@
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableEvent<T0, T1> : SerializableEventBase
     {
         public void Invoke(T0 arg0, T1 arg1)
@@ -50,6 +52,7 @@
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableEvent<T0, T1, T2> : SerializableEventBase
     {
         public void Invoke(T0 arg0, T1 arg1, T2 arg2)
@@ -66,6 +69,7 @@
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableEvent<T0, T1, T2, T3> : SerializableEventBase
     {
         public void Invoke(T0 arg0, T1 arg1, T2 arg2, T3 arg3)

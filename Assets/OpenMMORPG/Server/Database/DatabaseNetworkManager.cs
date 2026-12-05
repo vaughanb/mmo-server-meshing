@@ -7,6 +7,10 @@ using Insthync.DevExtension;
 using LiteNetLibManager;
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
+using System.Net.Sockets;
+using LiteNetLib;
+using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
 using UnityEngine;
@@ -17,6 +21,7 @@ namespace MultiplayerARPG.MMO
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
     [DefaultExecutionOrder(DefaultExecutionOrders.DATABASE_NETWORK_MANAGER)]
 #endif
+    [AutoStaticsCleanup]
     public partial class DatabaseNetworkManager : LiteNetLibManager.LiteNetLibManager
     {
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
@@ -70,8 +75,35 @@ namespace MultiplayerARPG.MMO
 #endif
         private float characterSaveRetryDelaySeconds = 5f;
 
+        // Rounds of the password hash, see `DefaultDatabaseUserLogin`
+        public int passwordHashIterations = DefaultDatabaseUserLogin.DefaultIterations;
+
         private DatabaseCharacterSaveScheduler _characterSaveScheduler;
         private readonly ConcurrentDictionary<string, List<PlayerCharacterData>> _charactersByUserIdCache = new ConcurrentDictionary<string, List<PlayerCharacterData>>();
+        // When a user's list of characters was last read or written, to remove the ones nobody uses anymore
+        private readonly ConcurrentDictionary<string, long> _charactersByUserIdUsedTimes = new ConcurrentDictionary<string, long>();
+
+#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+        [SerializeField]
+        [Tooltip("Characters, their owners' lists of characters and players' storages which were neither read nor written for this long are removed from the memory of the database server, and read from the database when they are asked for again. Without it every one which was ever read stays until the server stops. 0 keeps them all.")]
+#endif
+        private float cacheIdleSeconds = 30f * 60f;
+        /// <summary>
+        /// How often the idle ones are looked for, in seconds
+        /// </summary>
+        public const float CacheCleanIntervalSeconds = 60f;
+        private long _lastCacheCleanTime = long.MinValue;
+
+        public float CacheIdleSeconds
+        {
+            get { return cacheIdleSeconds; }
+            set { cacheIdleSeconds = value; }
+        }
+
+        /// <summary>
+        /// Milliseconds on a clock which never goes back. Tests replace it
+        /// </summary>
+        public Func<long> CacheClock = LocalDatabaseCache.MonotonicMilliseconds;
 
 
         public bool UseDeferredCharacterSaveScheduler => useDeferredCharacterSaveScheduler;
@@ -88,7 +120,7 @@ namespace MultiplayerARPG.MMO
                 database = databaseOptions[index];
         }
 
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
         public DatabaseNetworkManager() : base()
         {
             Initialize();
@@ -130,12 +162,12 @@ namespace MultiplayerARPG.MMO
                 Logging.Log($"[DatabaseNetworkManager] {seconds} seconds before quit.");
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
                 await UniTask.Delay(1000);
-#elif NET || NETCOREAPP
+#elif (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
                 await Task.Delay(1000);
 #endif
                 seconds--;
             } while (seconds > 0);
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             await FlushCharacterSavesAsync();
 #endif
             await UniTask.Yield();
@@ -152,7 +184,8 @@ namespace MultiplayerARPG.MMO
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
             Database.Initialize();
 #endif
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+            ApplyPasswordHashIterations();
             await Database.DoMigration();
 
             if (useDeferredCharacterSaveScheduler)
@@ -172,7 +205,13 @@ namespace MultiplayerARPG.MMO
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+        protected void ApplyPasswordHashIterations()
+        {
+            if (passwordHashIterations > 0 && Database.UserLoginManager is DefaultDatabaseUserLogin userLogin)
+                userLogin.Iterations = passwordHashIterations;
+        }
+
         public void EnqueueCharacterSave(UpdateCharacterReq request, bool forceImmediate = false)
         {
             if (_characterSaveScheduler == null)
@@ -219,10 +258,64 @@ namespace MultiplayerARPG.MMO
                 await _characterSaveScheduler.FlushAllAsync();
         }
 
+        /// <summary>Character saves the scheduler still holds: waiting to be written, or being written now.</summary>
+        public int PendingCharacterSaveCount
+        {
+            get { return _characterSaveScheduler != null ? _characterSaveScheduler.PendingCount : 0; }
+        }
+
+        /// <summary>
+        /// Has this character a save which is not written to the database yet?
+        /// </summary>
+        public bool IsCharacterSaveWaiting(string characterId)
+        {
+            return _characterSaveScheduler != null && _characterSaveScheduler.IsWaitingOrSaving(characterId);
+        }
+
+        /// <summary>
+        /// Removes what was neither read nor written for `cacheIdleSeconds` from the cache and from the users' lists
+        /// of characters, and returns how many were removed. A character whose save is not written yet stays, and
+        /// so does the list it is in: the database does not have what they have
+        /// </summary>
+        public int RemoveIdleCacheEntries()
+        {
+            if (cacheIdleSeconds <= 0f)
+                return 0;
+            long maxIdleMilliseconds = (long)(cacheIdleSeconds * 1000f);
+            int count = 0;
+            if (DatabaseCache is LocalDatabaseCache localDatabaseCache)
+                count += localDatabaseCache.RemoveIdle(maxIdleMilliseconds, IsCharacterSaveWaiting);
+            long now = CacheClock();
+            foreach (KeyValuePair<string, long> entry in _charactersByUserIdUsedTimes)
+            {
+                if (now - entry.Value < maxIdleMilliseconds)
+                    continue;
+                if (_charactersByUserIdCache.TryGetValue(entry.Key, out List<PlayerCharacterData> characters) && characters != null &&
+                    characters.Exists(c => c != null && IsCharacterSaveWaiting(c.Id)))
+                    continue;
+                // Not when it was used again meanwhile
+                if (!((ICollection<KeyValuePair<string, long>>)_charactersByUserIdUsedTimes).Remove(entry))
+                    continue;
+                _charactersByUserIdCache.TryRemove(entry.Key, out _);
+                count++;
+            }
+            return count;
+        }
+
+        private void RemoveIdleCacheEntriesOnInterval()
+        {
+            long now = CacheClock();
+            if (_lastCacheCleanTime != long.MinValue && now - _lastCacheCleanTime < (long)(CacheCleanIntervalSeconds * 1000f))
+                return;
+            _lastCacheCleanTime = now;
+            RemoveIdleCacheEntries();
+        }
+
         public bool TryGetCharactersByUserIdFromCache(string userId, out List<PlayerCharacterData> characters)
         {
             if (_charactersByUserIdCache.TryGetValue(userId, out characters))
             {
+                _charactersByUserIdUsedTimes[userId] = CacheClock();
                 if (characters == null)
                 {
                     characters = new List<PlayerCharacterData>();
@@ -240,6 +333,7 @@ namespace MultiplayerARPG.MMO
             if (string.IsNullOrEmpty(userId))
                 return;
 
+            _charactersByUserIdUsedTimes[userId] = CacheClock();
             _charactersByUserIdCache[userId] = characters == null
                 ? new List<PlayerCharacterData>()
                 : new List<PlayerCharacterData>(characters);
@@ -251,6 +345,7 @@ namespace MultiplayerARPG.MMO
                 return;
 
             _charactersByUserIdCache.TryRemove(userId, out _);
+            _charactersByUserIdUsedTimes.TryRemove(userId, out _);
         }
 
         public void UpsertCharacterInUserIdCache(PlayerCharacterData characterData)
@@ -258,23 +353,26 @@ namespace MultiplayerARPG.MMO
             if (characterData == null || string.IsNullOrEmpty(characterData.UserId) || string.IsNullOrEmpty(characterData.Id))
                 return;
 
-            _charactersByUserIdCache.AddOrUpdate(
-                characterData.UserId,
-                _ => new List<PlayerCharacterData>() { characterData },
-                (_, existing) =>
+            // Only in a list which is here. A user whose list is not (it was never read, or it was removed for being
+            // idle) must not get one made of this character alone: it would hide the user's other characters
+            while (_charactersByUserIdCache.TryGetValue(characterData.UserId, out List<PlayerCharacterData> existing))
+            {
+                List<PlayerCharacterData> list = existing == null
+                    ? new List<PlayerCharacterData>()
+                    : new List<PlayerCharacterData>(existing);
+
+                int index = list.FindIndex(c => c != null && c.Id == characterData.Id);
+                if (index >= 0)
+                    list[index] = characterData;
+                else
+                    list.Add(characterData);
+
+                if (_charactersByUserIdCache.TryUpdate(characterData.UserId, list, existing))
                 {
-                    List<PlayerCharacterData> list = existing == null
-                        ? new List<PlayerCharacterData>()
-                        : new List<PlayerCharacterData>(existing);
-
-                    int index = list.FindIndex(c => c != null && c.Id == characterData.Id);
-                    if (index >= 0)
-                        list[index] = characterData;
-                    else
-                        list.Add(characterData);
-
-                    return list;
-                });
+                    _charactersByUserIdUsedTimes[characterData.UserId] = CacheClock();
+                    break;
+                }
+            }
         }
 
         public void RemoveCharacterFromUserIdCache(string userId, string characterId)
@@ -282,25 +380,216 @@ namespace MultiplayerARPG.MMO
             if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(characterId))
                 return;
 
-            _charactersByUserIdCache.AddOrUpdate(
-                userId,
-                _ => new List<PlayerCharacterData>(),
-                (_, existing) =>
-                {
-                    List<PlayerCharacterData> list = existing == null
-                        ? new List<PlayerCharacterData>()
-                        : new List<PlayerCharacterData>(existing);
+            // Only from a list which is here. A user whose list is not must not get an empty one: it would hide
+            // the user's other characters
+            while (_charactersByUserIdCache.TryGetValue(userId, out List<PlayerCharacterData> existing))
+            {
+                List<PlayerCharacterData> list = existing == null
+                    ? new List<PlayerCharacterData>()
+                    : new List<PlayerCharacterData>(existing);
 
-                    list.RemoveAll(c => c != null && c.Id == characterId);
-                    return list;
-                });
+                list.RemoveAll(c => c != null && c.Id == characterId);
+
+                if (_charactersByUserIdCache.TryUpdate(userId, list, existing))
+                {
+                    _charactersByUserIdUsedTimes[userId] = CacheClock();
+                    break;
+                }
+            }
         }
 #endif
 
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+        /// <summary>
+        /// Client: what became of this server's proof of the secret, see <see cref="AuthenticateToServer"/>
+        /// </summary>
+        private enum ClientAuthentication
+        {
+            Accepted,
+            Refused,
+            NotConnected,
+        }
+
+        /// <summary>
+        /// Client: set from the start of the client until its connection ends, tells whether the database server accepted this server.
+        /// Requests wait for it, see <see cref="WaitForServerAuthentication"/>
+        /// </summary>
+        private UniTaskCompletionSource<ClientAuthentication> _clientAuthentication;
+        private bool _clientAuthenticationAnswered;
+
+        protected override void OnServerUpdate(LogicUpdater updater)
+        {
+            base.OnServerUpdate(updater);
+            DatabaseServerHandler serverHandler = Server as DatabaseServerHandler;
+            if (serverHandler != null)
+                serverHandler.DisconnectUnauthenticatedPeers();
+            RemoveIdleCacheEntriesOnInterval();
+        }
+
+        public override void OnStartClient(LiteNetLibClient client)
+        {
+            base.OnStartClient(client);
+            // Requests wait from here, not from the connect event. The transport carries packets as soon as it is
+            // connected, which can be a frame before that event is read: a request sent then would reach the
+            // database server ahead of the proof, which drops it (and reports a connection without the secret)
+            NewClientAuthentication();
+        }
+
+        public override void OnClientConnected()
+        {
+            base.OnClientConnected();
+            // The proof is this connection's first packet, requests wait for its answer, see `WaitForServerAuthentication`
+            UniTaskCompletionSource<ClientAuthentication> authentication = _clientAuthentication;
+            if (authentication == null || authentication.Task.Status != UniTaskStatus.Pending)
+                authentication = NewClientAuthentication();
+            AuthenticateToServer(authentication).Forget();
+        }
+
+        public override void OnClientDisconnected(DisconnectReason reason, SocketError socketError, byte[] data)
+        {
+            base.OnClientDisconnected(reason, socketError, data);
+            UniTaskCompletionSource<ClientAuthentication> authentication = _clientAuthentication;
+            _clientAuthentication = null;
+            if (authentication != null)
+            {
+                if (!_clientAuthenticationAnswered && reason == DisconnectReason.RemoteConnectionClose)
+                    Logging.LogError(nameof(DatabaseNetworkManager), $"The database server closed the connection before it accepted this server. The database server's log has the reason. If it runs on another machine, both need the same `{ProcessArguments.CONFIG_SERVER_SECRET}`.");
+                authentication.TrySetResult(ClientAuthentication.NotConnected);
+            }
+        }
+
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            UniTaskCompletionSource<ClientAuthentication> authentication = _clientAuthentication;
+            _clientAuthentication = null;
+            if (authentication != null)
+                authentication.TrySetResult(ClientAuthentication.NotConnected);
+        }
+
+        private UniTaskCompletionSource<ClientAuthentication> NewClientAuthentication()
+        {
+            UniTaskCompletionSource<ClientAuthentication> authentication = new UniTaskCompletionSource<ClientAuthentication>();
+            _clientAuthentication = authentication;
+            _clientAuthenticationAnswered = false;
+            return authentication;
+        }
+
+        /// <summary>
+        /// Client: prove to the database server that this server has the deployment's secret
+        /// </summary>
+        private async UniTaskVoid AuthenticateToServer(UniTaskCompletionSource<ClientAuthentication> authentication)
+        {
+            AsyncResponseData<EmptyMessage> response = await Client.SendRequestAsync<DbServerAuthenticateMessage, EmptyMessage>(
+                DatabaseRequestTypes.ServerAuthenticate,
+                DbServerAuthenticateMessage.Create(ServerSecret.Value, ServerSecret.Now));
+            ClientAuthentication result;
+            if (_clientAuthentication == authentication)
+                _clientAuthenticationAnswered = true;
+            switch (response.ResponseCode)
+            {
+                case AckResponseCode.Success:
+                    result = ClientAuthentication.Accepted;
+                    Logging.Log(nameof(DatabaseNetworkManager), "The database server accepted this server");
+                    break;
+                case AckResponseCode.Unimplemented:
+                    // A database server from before the secret existed, it serves anyone
+                    result = ClientAuthentication.Accepted;
+                    if (ServerSecret.IsSet)
+                        Logging.LogWarning(nameof(DatabaseNetworkManager), $"The database server is an older build which does not check `{ProcessArguments.CONFIG_SERVER_SECRET}`, so its port is open to anyone who can reach it. Update it.");
+                    break;
+                default:
+                    result = ClientAuthentication.Refused;
+                    Logging.LogError(nameof(DatabaseNetworkManager), $"The database server did not accept this server ({response.ResponseCode}). Give this server the same `{ProcessArguments.CONFIG_SERVER_SECRET}` as the database server, and keep both machines' clocks within {ServerSecret.MaxClockDifferenceSeconds} seconds. The database server's log has the reason.");
+                    break;
+            }
+            authentication.TrySetResult(result);
+        }
+
+        /// <summary>
+        /// Client: wait until the database server answered <see cref="AuthenticateToServer"/>, returns `FALSE` if it refused
+        /// or the connection ended first. A request sent before that answer could overtake the proof and be dropped by the server.
+        /// </summary>
+        private async UniTask<bool> WaitForServerAuthentication(string functionName)
+        {
+            UniTaskCompletionSource<ClientAuthentication> authentication = _clientAuthentication;
+            if (authentication == null)
+            {
+                // The client is not started, the request fails by itself
+                return true;
+            }
+            switch (await authentication.Task)
+            {
+                case ClientAuthentication.Accepted:
+                    return true;
+                case ClientAuthentication.Refused:
+                    Logging.LogError(nameof(DatabaseNetworkManager), $"Cannot {functionName}: the database server did not accept this server.");
+                    return false;
+                default:
+                    Logging.LogError(nameof(DatabaseNetworkManager), $"Cannot {functionName}: not connected to the database server.");
+                    return false;
+            }
+        }
+#endif
+
+        /// <summary>
+        /// Server: a connecting server proves that it has the deployment's secret, its other requests are not read before this one passed.
+        /// </summary>
+        protected UniTaskVoid HandleServerAuthenticate(RequestHandlerData requestHandler, DbServerAuthenticateMessage request, RequestProceedResultDelegate<EmptyMessage> result)
+        {
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+            long connectionId = requestHandler.ConnectionId;
+            DatabaseServerHandler serverHandler = Server as DatabaseServerHandler;
+            if (serverHandler == null)
+            {
+                result.InvokeError(EmptyMessage.Value);
+                return default;
+            }
+            ServerPeerGate gate = serverHandler.Gate;
+            if (!ServerSecret.IsSet)
+            {
+                // Nothing to prove, the gate lets a connection from this machine in as it connects
+                if (!string.IsNullOrEmpty(request.hash))
+                    Logging.LogWarning(nameof(DatabaseNetworkManager), $"Connection {connectionId} has a `{ProcessArguments.CONFIG_SERVER_SECRET}` but this database server has none. Set the same here, until then this port serves this machine only.");
+                if (gate.IsAuthorized(connectionId))
+                    result.InvokeSuccess(EmptyMessage.Value);
+                else
+                    result.InvokeError(EmptyMessage.Value);
+                return default;
+            }
+            long now = ServerSecret.Now;
+            ServerSecretCheck check = request.Check(ServerSecret.Value, now);
+            if (check == ServerSecretCheck.Valid && !gate.TryUseProof(request.hash, request.time, now))
+                check = ServerSecretCheck.Replayed;
+            if (check == ServerSecretCheck.Valid)
+            {
+                gate.Authorize(connectionId);
+                result.InvokeSuccess(EmptyMessage.Value);
+                return default;
+            }
+            string reason;
+            if (check == ServerSecretCheck.Replayed)
+                reason = "this exact proof was accepted before. Someone is replaying a captured one.";
+            else if (check == ServerSecretCheck.WrongTime)
+                reason = $"its clock differs from this server's by {Math.Abs(now - request.time)} seconds, the limit is {ServerSecret.MaxClockDifferenceSeconds}. Synchronise the clocks of both machines.";
+            else
+                reason = $"it does not have this server's `{ProcessArguments.CONFIG_SERVER_SECRET}`. Every server of one deployment must be given the same one.";
+            Logging.LogError(nameof(DatabaseNetworkManager), $"Refused connection {connectionId}: {reason}");
+            result.InvokeError(EmptyMessage.Value);
+#endif
+            return default;
+        }
+
         protected override void RegisterMessages()
         {
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+            // Every packet to the database server passes a gate before any handler sees it, see `DatabaseServerHandler`.
+            // The handlers below, and the ones addons add, are registered to it
+            Server = new DatabaseServerHandler(this);
+#endif
             base.RegisterMessages();
             EnableRequestResponse(MMOMessageTypes.Request, MMOMessageTypes.Response);
+            RegisterRequestToServer<DbServerAuthenticateMessage, EmptyMessage>(DatabaseRequestTypes.ServerAuthenticate, HandleServerAuthenticate);
             RegisterRequestToServer<DbRequestMessage<ValidateUserLoginReq>, ValidateUserLoginResp>(DatabaseRequestTypes.ValidateUserLogin, ValidateUserLogin);
             RegisterRequestToServer<DbRequestMessage<ValidateAccessTokenReq>, ValidateAccessTokenResp>(DatabaseRequestTypes.ValidateAccessToken, ValidateAccessToken);
             RegisterRequestToServer<DbRequestMessage<GetUserLevelReq>, GetUserLevelResp>(DatabaseRequestTypes.GetUserLevel, GetUserLevel);

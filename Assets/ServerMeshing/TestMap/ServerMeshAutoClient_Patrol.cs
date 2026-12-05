@@ -146,7 +146,7 @@ namespace MultiplayerARPG.MMO.Mesh
             Vector3 position = self.EntityTransform.position;
             BaseMonsterCharacterEntity nearest = null;
             float best = range * range;
-            foreach (BaseMonsterCharacterEntity monster in FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None))
+            foreach (BaseMonsterCharacterEntity monster in GenericUtils.FindObjects<BaseMonsterCharacterEntity>())
             {
                 if (monster == null || monster.IsDead())
                     continue;

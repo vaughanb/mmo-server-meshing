@@ -26,6 +26,7 @@ import subprocess
 import time
 
 import remotessh
+import rigsecret
 
 SPAWN_MAPS = ("ServerMeshTestMap", "ServerMeshTestMap2")   # rigprocs.MAPS: both test maps, cells by servedCells
 PORTS = {"cluster": 6010, "spawner": 6001, "cells": 8000, "database": 6100}
@@ -160,6 +161,9 @@ def start(args, cells, env, base_config):
     if r.returncode != 0:
         raise RuntimeError("could not copy the spawner's serverConfig.json: " + remotessh.clean(r.stderr)[:200])
     exe = exe_path(args)
+    env = dict(env or {})
+    if not rigsecret.usable(env.get(rigsecret.ENV)):
+        env[rigsecret.ENV] = rigsecret.value(remotessh.ROOT)   # kit 1.5.1: the spawner and its cells prove themselves to A with A's secret
     body = launch_body(args.rig, exe, spawner_arguments(exe, args.a_ip, args.host, args.rig), cells, env)
     launched = remotessh.launch_detached(args, "start-spawner.cmd", body)
     if launched is None:

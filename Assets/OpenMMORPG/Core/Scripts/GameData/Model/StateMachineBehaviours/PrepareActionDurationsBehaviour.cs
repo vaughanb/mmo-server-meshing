@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class PrepareActionDurationsBehaviour : StateMachineBehaviour
     {
         [Tooltip("This will be in used with attacking/skill animations, This is rate of total animation duration at when it should hit enemy or apply skill")]

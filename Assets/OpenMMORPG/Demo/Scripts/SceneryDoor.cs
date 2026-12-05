@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -24,7 +25,8 @@ namespace MultiplayerARPG
     /// player opens for themselves.
     /// </summary>
     [DisallowMultipleComponent]
-    public class SceneryDoor : DoorSwing
+    [AutoStaticsCleanup]
+    public partial class SceneryDoor : DoorSwing
     {
         [Tooltip("How long it stays open before shutting itself, in seconds.")]
         public float openSeconds = 5f;

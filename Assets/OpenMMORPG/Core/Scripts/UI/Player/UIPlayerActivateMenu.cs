@@ -23,7 +23,7 @@ namespace MultiplayerARPG
         protected override void OnEnable()
         {
             base.OnEnable();
-            UIPlayerActivateMenu[] comps = FindObjectsByType<UIPlayerActivateMenu>(FindObjectsSortMode.None);
+            UIPlayerActivateMenu[] comps = GenericUtils.FindObjects<UIPlayerActivateMenu>();
             for (int i = 0; i < comps.Length; ++i)
             {
                 if (comps[i] == this)

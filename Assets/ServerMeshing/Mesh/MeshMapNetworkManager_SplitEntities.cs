@@ -60,7 +60,7 @@ namespace MultiplayerARPG.MMO.Mesh
             if (OwnCell == null || OwnCell.isDynamic)
                 return;
             int planned = 0;
-            foreach (MonsterSpawnArea area in FindObjectsByType<MonsterSpawnArea>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (MonsterSpawnArea area in GenericUtils.FindObjects<MonsterSpawnArea>())
             {
                 if (area.prefab != null)
                     planned += Mathf.Max(area.minAmount, area.maxAmount);
@@ -79,17 +79,17 @@ namespace MultiplayerARPG.MMO.Mesh
         private int RegisterSpawnAreaPrefabs()
         {
             int areas = 0;
-            foreach (MonsterSpawnArea area in FindObjectsByType<MonsterSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (MonsterSpawnArea area in GenericUtils.FindObjects<MonsterSpawnArea>(FindObjectsInactive.Include))
             {
                 area.RegisterPrefabs();
                 areas++;
             }
-            foreach (HarvestableSpawnArea area in FindObjectsByType<HarvestableSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (HarvestableSpawnArea area in GenericUtils.FindObjects<HarvestableSpawnArea>(FindObjectsInactive.Include))
             {
                 area.RegisterPrefabs();
                 areas++;
             }
-            foreach (ItemDropSpawnArea area in FindObjectsByType<ItemDropSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (ItemDropSpawnArea area in GenericUtils.FindObjects<ItemDropSpawnArea>(FindObjectsInactive.Include))
             {
                 area.RegisterPrefabs();
                 areas++;

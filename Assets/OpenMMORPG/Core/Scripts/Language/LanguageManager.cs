@@ -1,5 +1,6 @@
 using Insthync.UnityEditorUtils;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -7,7 +8,8 @@ using UnityEditor;
 
 namespace MultiplayerARPG
 {
-    public class LanguageManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class LanguageManager : MonoBehaviour
     {
         public const string RETURN_KEY_AS_DEFAULT_VALUE_PREFIX = "K->";
         public static Dictionary<string, Dictionary<string, string>> Languages { get; protected set; } = new Dictionary<string, Dictionary<string, string>>();

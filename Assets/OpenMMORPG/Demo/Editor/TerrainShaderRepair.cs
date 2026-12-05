@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ namespace MultiplayerARPG
     /// build can no longer leave the demo with a pink island. <c>Repair Terrain Shaders</c> does it by hand.
     /// </summary>
     [InitializeOnLoad]
+    [NoAutoStaticsCleanup]
     public static class TerrainShaderRepair
     {
         /// <summary>The terrain's far-distance shaders; the first is the one that breaks.</summary>

@@ -1,10 +1,12 @@
 ﻿using Insthync.AddressableAssetTools;
 using Insthync.DevExtension;
 using Insthync.ManagedUpdating;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public abstract partial class BasePlayerCharacterController : MonoBehaviour, IManagedUpdate
     {
         public struct UsingSkillData
@@ -432,17 +434,17 @@ namespace MultiplayerARPG
         public bool CanActivate(IActivatableEntity entity)
         {
             
-            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && entity.CanActivate();
+            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && PlayingCharacterEntity.HasLineOfSightToActivatable(entity) && entity.CanActivate();
         }
 
         public bool CanHoldActivate(IHoldActivatableEntity entity)
         {
-            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && entity.CanHoldActivate();
+            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && PlayingCharacterEntity.HasLineOfSightToActivatable(entity) && entity.CanHoldActivate();
         }
 
         public bool CanPickupActivate(IPickupActivatableEntity entity)
         {
-            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && entity.CanPickupActivate();
+            return !entity.IsNull() && GameplayUtils.IsTargetInDistance(EntityTransform.position, entity.EntityTransform, entity.GetActivatableDistance()) && PlayingCharacterEntity.HasLineOfSightToActivatable(entity) && entity.CanPickupActivate();
         }
 
         public virtual bool ShouldShowActivateButtons()

@@ -5,9 +5,10 @@ using Object = UnityEngine.Object;
 
 namespace Siccity.SerializableCallback
 {
+    [Serializable]
     public abstract class SerializableCallbackBase<TReturn> : SerializableCallbackBase
     {
-        public InvokableCallbackBase<TReturn> func;
+        [NonSerialized] public InvokableCallbackBase<TReturn> func;
 
         public override void ClearCache()
         {
@@ -54,11 +55,11 @@ namespace Siccity.SerializableCallback
         /// <summary> Target method name </summary>
         public string methodName { get { return _methodName; } set { _methodName = value; ClearCache(); } }
         public object[] Args { get { return args != null ? args : args = _args.Select(x => x.GetValue()).ToArray(); } }
-        public object[] args;
+        [NonSerialized] public object[] args;
         public Type[] ArgTypes { get { return argTypes != null ? argTypes : argTypes = _args.Select(x => Arg.RealType(x.argType)).ToArray(); } }
-        public Type[] argTypes;
+        [NonSerialized] public Type[] argTypes;
         public Type[] ArgRealTypes { get { return argRealTypes != null ? argRealTypes : argRealTypes = _args.Select(x => Type.GetType(x._typeName)).ToArray(); } }
-        public Type[] argRealTypes;
+        [NonSerialized] public Type[] argRealTypes;
         public bool dynamic { get { return _dynamic; } set { _dynamic = value; ClearCache(); } }
 
         [SerializeField] protected Object _target;

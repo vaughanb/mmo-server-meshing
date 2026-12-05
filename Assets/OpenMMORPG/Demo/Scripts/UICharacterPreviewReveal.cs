@@ -30,6 +30,9 @@ namespace MultiplayerARPG
     [DisallowMultipleComponent]
     public class UICharacterPreviewReveal : MonoBehaviour
     {
+        private UICharacterCreate _create;
+        private UICharacterList _list;
+
         private void Awake()
         {
             // Awake rather than OnEnable, because the screens load their characters from
@@ -37,19 +40,19 @@ namespace MultiplayerARPG
             // their listeners in OnDestroy only, so subscribing once here is enough.
             bool found = false;
 
-            UICharacterCreate create = GetComponent<UICharacterCreate>();
-            if (create != null)
+            _create = GetComponent<UICharacterCreate>();
+            if (_create != null)
             {
-                create.eventOnShowInstantiatedCharacter.AddListener(
-                    model => Reveal(model, create.characterModelContainer));
+                _create.eventOnShowInstantiatedCharacter.AddListener(
+                    model => Reveal(model, _create.characterModelContainer));
                 found = true;
             }
 
-            UICharacterList list = GetComponent<UICharacterList>();
-            if (list != null)
+            _list = GetComponent<UICharacterList>();
+            if (_list != null)
             {
-                list.eventOnShowInstantiatedCharacter.AddListener(
-                    model => Reveal(model, list.characterModelContainer));
+                _list.eventOnShowInstantiatedCharacter.AddListener(
+                    model => Reveal(model, _list.characterModelContainer));
                 found = true;
             }
 
@@ -60,6 +63,25 @@ namespace MultiplayerARPG
                                  $"{nameof(UICharacterList)}.");
                 enabled = false;
             }
+        }
+
+        /// <summary>
+        /// Catches a character the screen showed before <see cref="Awake"/> had subscribed.
+        ///
+        /// Switching on a screen that starts switched off runs Awake and OnEnable one component
+        /// at a time, in component order. The singleplayer character list loads its characters
+        /// from saves in its own OnEnable, synchronously, and shows the first one there - before
+        /// this component, further down, has been woken to listen. The singleplayer home opens
+        /// on the title screen with the list switched off, so the first visit to the list would
+        /// show an empty road. The MMO list and the create screen load asynchronously, and their
+        /// events arrive later.
+        /// </summary>
+        private void OnEnable()
+        {
+            if (_create != null)
+                Reveal(_create.SelectedModel, _create.characterModelContainer);
+            if (_list != null)
+                Reveal(_list.SelectedModel, _list.characterModelContainer);
         }
 
         /// <summary>

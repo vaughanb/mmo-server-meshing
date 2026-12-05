@@ -1,9 +1,11 @@
 ﻿using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class DefaultServerBuildingHandlers : MonoBehaviour, IServerBuildingHandlers
     {
         public static readonly ConcurrentDictionary<string, IBuildingSaveData> BuildingEntities = new ConcurrentDictionary<string, IBuildingSaveData>();

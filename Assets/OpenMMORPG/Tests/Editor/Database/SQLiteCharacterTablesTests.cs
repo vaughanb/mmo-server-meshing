@@ -5,6 +5,7 @@ using System.Linq;
 using MultiplayerARPG;
 using MultiplayerARPG.MMO;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace OpenMMORPG.Tests
 {
@@ -19,6 +20,7 @@ namespace OpenMMORPG.Tests
     /// mount are "tables" too.
     /// </summary>
     [Category(TestCategories.Harnessed)]
+    [NoAutoStaticsCleanup]
     public class SQLiteCharacterTablesTests : KitTestFixture
     {
         private TempSqliteDatabase _db;

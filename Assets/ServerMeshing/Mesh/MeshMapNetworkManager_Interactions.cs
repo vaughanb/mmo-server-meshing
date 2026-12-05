@@ -45,6 +45,49 @@ namespace MultiplayerARPG.MMO.Mesh
             base.SetServerHandlersRef();
         }
 
+        /// <summary>
+        /// The kit forgets a leaving player's storage here, when its storage handlers are its own. They are wrapped, so
+        /// the wrapper is asked. A hop is a leaving too: the cell the player crossed to loads it with the arrival.
+        /// </summary>
+        public override void UnregisterUserIdAndAccessToken(long connectionId)
+        {
+            bool known = ServerUserHandlers.TryGetUserId(connectionId, out string userId);
+            base.UnregisterUserIdAndAccessToken(connectionId);
+            if (known)
+                _storageWrapper?.ForgetPlayerStorage(userId);
+        }
+
+        private float _lastForgetGuildStoragesTime;
+
+        /// <summary>The kit's pass which forgets the storages of guilds with nobody here, at the kit's own pace: it skips itself behind the wrapper.</summary>
+        private void GuildStorageForgetTick()
+        {
+            if (_storageWrapper == null)
+                return;
+            float now = Time.unscaledTime;
+            if (now - _lastForgetGuildStoragesTime < PARTY_CACHE_EXPIRING)
+                return;
+            _lastForgetGuildStoragesTime = now;
+            // The kit also skips one being read. That list is private to it, and a read is a member's request, so its
+            // guild is in use; one whose member left under the read is put back by it and goes on the next pass.
+            int forgotten = _storageWrapper.ForgetUnusedGuildStorages(storageId => savingStorageIds.Contains(storageId), IsGuildInUseHere);
+            if (forgotten > 0)
+                Stamp($"guild storages forgotten: {forgotten}");
+        }
+
+        /// <summary>The kit's MapNetworkManager.IsGuildInUse, which is private: a member of the guild is on this cell, or someone invited to it.</summary>
+        private bool IsGuildInUseHere(int guildId)
+        {
+            foreach (IPlayerCharacterData playerCharacter in ServerUserHandlers.GetPlayerCharacters())
+            {
+                if (playerCharacter == null)
+                    continue;
+                if (playerCharacter.GuildId == guildId || ServerGuildHandlers.HasGuildInvitation(guildId, playerCharacter.Id))
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>Right before the crossing character is unregistered: its open storages go with the handoff instead of closing.</summary>
         private void BeginStorageHandoff(long connectionId)
         {
@@ -91,7 +134,7 @@ namespace MultiplayerARPG.MMO.Mesh
             if (player == null || storages == null || storages.Count == 0)
                 return;
             _storageReopens[player.Id] = storages;
-            TryReopenCarriedStorages(player).Forget();
+            TryReopenCarriedStorages(player);
         }
 
         /// <summary>The arrival's relates data is loaded, its player storage among it: a carried storage can be reopened now.</summary>
@@ -107,10 +150,10 @@ namespace MultiplayerARPG.MMO.Mesh
             for (int i = 0; i < _arrivalsLoadedGone.Count; ++i)
                 _arrivalsLoaded.Remove(_arrivalsLoadedGone[i]);
             _arrivalsLoaded[player.Id] = now;
-            TryReopenCarriedStorages(player).Forget();
+            TryReopenCarriedStorages(player);
         }
 
-        private async UniTaskVoid TryReopenCarriedStorages(BasePlayerCharacterEntity player)
+        private void TryReopenCarriedStorages(BasePlayerCharacterEntity player)
         {
             string id = player.Id;
             if (!_arrivalsLoaded.ContainsKey(id) || !_storageReopens.TryGetValue(id, out List<MeshInteractionState.CarriedStorage> storages))
@@ -124,10 +167,9 @@ namespace MultiplayerARPG.MMO.Mesh
                 if (!carried.hasEntity)
                     continue; // the kit opens a storage against the entity it was opened at
                 StorageId storageId = new StorageId(carried.type, carried.ownerId);
-                if (carried.type == StorageType.Guild)
-                    await LoadStorageRoutine(storageId); // the player's own is loaded with the arrival; a guild's on demand
-                if (player == null || !ServerUserHandlers.TryGetPlayerCharacter(connectionId, out IPlayerCharacterData held) || !ReferenceEquals(held, player))
-                    return; // left meanwhile
+                // The player's own is loaded with the arrival. A guild's which is not here is read by the kit's open,
+                // which also gives back the reservation the read takes: reading it here took one nothing gave back,
+                // and the guild's storage was then refused to every member, on every cell.
                 NpcEntity entity = MeshInteractionCarrier.FindNpc(carried.entityPosition, 0);
                 if (entity == null)
                 {
@@ -142,6 +184,7 @@ namespace MultiplayerARPG.MMO.Mesh
         private bool ChestOpenInReach(BasePlayerCharacterEntity player) { return false; }
         private bool HoldsHandoffForChest(BasePlayerCharacterEntity player, bool chestOpenInReach) { return false; }
         private void BeginStorageHandoff(long connectionId) { }
+        private void GuildStorageForgetTick() { }
         internal void QueueStorageReopen(BasePlayerCharacterEntity player, List<MeshInteractionState.CarriedStorage> storages) { }
         private void MarkArrivalLoaded(BasePlayerCharacterEntity player) { }
 #endif

@@ -95,7 +95,7 @@ namespace MultiplayerARPG
             // Found once per opening: only directional lights matter (a torch 5km away cannot reach
             // the stage), and the sky's sun is the only one the demo has.
             _worldLights.Clear();
-            foreach (Light light in FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (Light light in GenericUtils.FindObjects<Light>())
             {
                 if (light.type == LightType.Directional && light != _key && light != _fill)
                     _worldLights.Add(light);

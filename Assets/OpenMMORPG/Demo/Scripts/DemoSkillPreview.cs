@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using MultiplayerARPG.GameData.Model.Playables;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.Demo
@@ -39,6 +40,7 @@ namespace MultiplayerARPG.Demo
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
+    [NoAutoStaticsCleanup]
     public class DemoSkillPreview : MonoBehaviour
     {
         [Tooltip("The skill to play. Its cast and activate animations are looked up on this character.")]

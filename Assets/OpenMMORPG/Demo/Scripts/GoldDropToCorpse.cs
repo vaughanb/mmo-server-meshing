@@ -107,7 +107,7 @@ namespace MultiplayerARPG
         {
             float radiusSqr = corpseSearchRadius * corpseSearchRadius;
             ItemsContainerEntity best = null;
-            foreach (ItemsContainerEntity container in FindObjectsByType<ItemsContainerEntity>(FindObjectsSortMode.None))
+            foreach (ItemsContainerEntity container in GenericUtils.FindObjects<ItemsContainerEntity>())
             {
                 if (container.GivenType != RewardGivenType.KillMonster || container.Items.Count == 0)
                     continue;

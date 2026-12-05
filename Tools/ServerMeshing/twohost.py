@@ -67,7 +67,10 @@ def cmd_up(args):
         print(f"WARNING: {args.remote} started HERE too. MESH_SPAWN_CELLS did not take; stop and check the spawner.")
         return 1
 
-    print(f"\nNow start {args.remote} on the other machine. It should run, from its copy of the server build:")
+    print(f"\nNow start {args.remote} on the other machine. It should run, from its copy of the server build,")
+    print(f"with this machine's server secret in its environment (kit 1.5.1; `python Tools/ServerMeshing/remoteb.py start`")
+    print(f"does both: the secret is the `serverSecret` variable, or else the line in UserSettings/ServerMesh.RigSecret):")
+    print(f"  $env:serverSecret = '<this machine's secret>'")
     print(f"  .\\kit-ce-project.exe -batchmode -nographics -startMapServer \\\n"
           f"    -mapName {r.MAP} -channelId {args.remote} -mapPort {args.remote_port} -publicAddress <B-IP> \\\n"
           f"    -centralAddress {args.host} -centralPort 6010 \\\n"

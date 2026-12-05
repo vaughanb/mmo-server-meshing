@@ -1,12 +1,16 @@
 ﻿using Insthync.AddressableAssetTools;
 using Insthync.DevExtension;
-using Insthync.SerializationSurrogates;
+using LiteNetLib.Utils;
 using LiteNetLibManager;
 using System.Collections.Generic;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+#if !NET5_0_OR_GREATER
+using Insthync.SerializationSurrogates;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Formatters.Binary;
-using UnityEngine;
+#endif
 #if !DISABLE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -14,6 +18,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static partial class PlayerCharacterDataExtensions
     {
         public static T ValidateCharacterData<T>(this T character) where T : IPlayerCharacterData
@@ -215,6 +220,12 @@ namespace MultiplayerARPG
             return character;
         }
 
+#if !NET5_0_OR_GREATER
+        /// <summary>
+        /// The BinaryFormatter surrogates of a character save from before <see cref="PersistentSaveFile"/>, used only to
+        /// read such a save. Saves now use the network serialisers, and their SerializeCharacterData and
+        /// DeserializeCharacterData dev extensions, so custom data is saved the way it is sent.
+        /// </summary>
         public static void AddAllCharacterRelatesDataSurrogate(this SurrogateSelector surrogateSelector)
         {
             PlayerCharacterSerializationSurrogate playerCharacterDataSS = new PlayerCharacterSerializationSurrogate();
@@ -241,25 +252,25 @@ namespace MultiplayerARPG
             surrogateSelector.AddSurrogate(typeof(CharacterMount), new StreamingContext(StreamingContextStates.All), mountSS);
             DevExtUtils.InvokeStaticDevExtMethods(ClassType, "AddAllCharacterRelatesDataSurrogate", surrogateSelector);
         }
+#endif
 
         public static void SavePersistentCharacterData<T>(this T characterData) where T : IPlayerCharacterData
+        {
+            if (string.IsNullOrEmpty(characterData.Id))
+                return;
+            characterData.SavePersistentCharacterData(Application.persistentDataPath + "/" + characterData.Id + ".sav");
+        }
+
+        /// <summary>Saves the character to <paramref name="path"/> in the <see cref="PersistentSaveFile"/> format.</summary>
+        public static void SavePersistentCharacterData<T>(this T characterData, string path) where T : IPlayerCharacterData
         {
             PlayerCharacterData savingData = new PlayerCharacterData();
             characterData.CloneTo(savingData);
             if (string.IsNullOrEmpty(savingData.Id))
                 return;
             savingData.LastUpdate = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            BinaryFormatter binaryFormatter = new BinaryFormatter();
-            SurrogateSelector surrogateSelector = new SurrogateSelector();
-            surrogateSelector.AddAllUnitySurrogate();
-            surrogateSelector.AddAllCharacterRelatesDataSurrogate();
-            binaryFormatter.SurrogateSelector = surrogateSelector;
-            binaryFormatter.Binder = new PlayerCharacterDataTypeBinder();
-            string path = Application.persistentDataPath + "/" + savingData.Id + ".sav";
             Debug.Log("Character Saving to: " + path);
-            FileStream file = File.Open(path, FileMode.OpenOrCreate);
-            binaryFormatter.Serialize(file, savingData);
-            file.Close();
+            PersistentSaveFile.Write(path, writer => savingData.SerializeCharacterData(writer));
             Debug.Log("Character Saved to: " + path);
         }
 
@@ -270,19 +281,8 @@ namespace MultiplayerARPG
 
         public static T LoadPersistentCharacterData<T>(this T characterData, string path) where T : IPlayerCharacterData
         {
-            if (File.Exists(path))
-            {
-                BinaryFormatter binaryFormatter = new BinaryFormatter();
-                SurrogateSelector surrogateSelector = new SurrogateSelector();
-                surrogateSelector.AddAllUnitySurrogate();
-                surrogateSelector.AddAllCharacterRelatesDataSurrogate();
-                binaryFormatter.SurrogateSelector = surrogateSelector;
-                binaryFormatter.Binder = new PlayerCharacterDataTypeBinder();
-                FileStream file = File.Open(path, FileMode.Open);
-                PlayerCharacterData loadedData = (PlayerCharacterData)binaryFormatter.Deserialize(file);
-                file.Close();
+            if (File.Exists(path) && TryReadCharacterFile(path, out PlayerCharacterData loadedData))
                 loadedData.CloneTo(characterData);
-            }
             return characterData;
         }
 
@@ -292,18 +292,63 @@ namespace MultiplayerARPG
             string path = Application.persistentDataPath;
             string[] files = Directory.GetFiles(path, "*.sav");
             Debug.Log("Characters loading from: " + path);
-            PlayerCharacterData characterData;
             foreach (string file in files)
             {
                 // If filename is empty or this is not character save, skip it
                 if (file.Length <= 4 || file.Contains("_world_") || file.Contains("_storage") || file.Contains("_summon_buffs"))
                     continue;
-                characterData = new PlayerCharacterData();
-                result.Add(characterData.LoadPersistentCharacterData(file));
+                // One unreadable save should not hide every other character
+                try
+                {
+                    if (TryReadCharacterFile(file, out PlayerCharacterData loadedData))
+                        result.Add(loadedData.CloneTo(new PlayerCharacterData()));
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogError($"Could not read the character save {file}: {ex.Message}");
+                }
             }
             Debug.Log("Characters loaded from: " + path);
             return result;
         }
+
+        /// <summary>
+        /// Reads a character save in the <see cref="PersistentSaveFile"/> format, or the BinaryFormatter one before it where
+        /// the platform still has BinaryFormatter. False, with a warning logged, for an old save this platform cannot read.
+        /// </summary>
+        private static bool TryReadCharacterFile(string path, out PlayerCharacterData loadedData)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            if (PersistentSaveFile.TryOpen(bytes, path, out NetDataReader reader))
+            {
+                loadedData = reader.DeserializeCharacterData();
+                return true;
+            }
+#if !NET5_0_OR_GREATER
+            loadedData = ReadLegacyCharacterFile(bytes);
+            return true;
+#else
+            PersistentSaveFile.LogUnreadableLegacySave(path);
+            loadedData = null;
+            return false;
+#endif
+        }
+
+#if !NET5_0_OR_GREATER
+#pragma warning disable UAC0023 // BinaryFormatter only reads saves made before PersistentSaveFile, so they can be converted.
+        private static PlayerCharacterData ReadLegacyCharacterFile(byte[] bytes)
+        {
+            BinaryFormatter binaryFormatter = new BinaryFormatter();
+            SurrogateSelector surrogateSelector = new SurrogateSelector();
+            surrogateSelector.AddAllUnitySurrogate();
+            surrogateSelector.AddAllCharacterRelatesDataSurrogate();
+            binaryFormatter.SurrogateSelector = surrogateSelector;
+            binaryFormatter.Binder = new PlayerCharacterDataTypeBinder();
+            using (MemoryStream stream = new MemoryStream(bytes))
+                return (PlayerCharacterData)binaryFormatter.Deserialize(stream);
+        }
+#pragma warning restore UAC0023
+#endif
 
         public static void DeleteAllPersistentCharacterData()
         {
@@ -478,6 +523,21 @@ namespace MultiplayerARPG
             characterData.SkillPoint += countSkillPoint;
             GameInstance.ServerLogHandlers.LogResetSkills(characterData);
             return true;
+        }
+
+        public static int GetCurrencyAmount(this IPlayerCharacterData data, Currency key)
+        {
+            if (data == null || key == null)
+                return 0;
+#if !DISABLE_CUSTOM_CHARACTER_CURRENCIES
+            foreach (CharacterCurrency characterCurrency in data.Currencies)
+            {
+                if (key != characterCurrency.GetCurrency())
+                    continue;
+                return characterCurrency.amount;
+            }
+#endif
+            return 0;
         }
 
         public static CurrencyAmounts GetIndexedCurrencies(this IPlayerCharacterData data)

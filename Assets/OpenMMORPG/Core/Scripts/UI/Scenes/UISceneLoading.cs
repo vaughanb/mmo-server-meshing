@@ -1,5 +1,8 @@
-﻿namespace MultiplayerARPG
+﻿using Unity.Scripting.LifecycleManagement;
+
+namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class UISceneLoading : UIInstancedSceneLoading
     {
         public static UISceneLoading Singleton { get; private set; }

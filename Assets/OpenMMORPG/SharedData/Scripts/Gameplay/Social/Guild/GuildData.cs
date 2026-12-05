@@ -20,8 +20,10 @@ namespace MultiplayerARPG
         public bool autoAcceptRequests;
         public int rank;
         public List<GuildRoleData> roles;
+#pragma warning disable UAC1009, UAC1015 // Unity has never saved this; Json.NET carries it, and [NonSerialized] would make Json.NET skip it.
         public Dictionary<string, byte> memberRoles;
         public Dictionary<int, int> skillLevels;
+#pragma warning restore UAC1009, UAC1015
 
         public bool IsCached { get; private set; }
 

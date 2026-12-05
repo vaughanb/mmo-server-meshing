@@ -78,11 +78,8 @@ namespace MultiplayerARPG
         protected SyncListCharacterCurrency currencies = new SyncListCharacterCurrency();
 #endif
 #if !DISABLE_CUSTOM_CHARACTER_DATA
-        [SerializeField]
         private NotifiableList<CharacterDataBoolean> serverBools = new NotifiableList<CharacterDataBoolean>();
-        [SerializeField]
         private NotifiableList<CharacterDataInt32> serverInts = new NotifiableList<CharacterDataInt32>();
-        [SerializeField]
         private NotifiableList<CharacterDataFloat32> serverFloats = new NotifiableList<CharacterDataFloat32>();
         [SerializeField]
         protected SyncListCharacterDataBoolean privateBools = new SyncListCharacterDataBoolean();

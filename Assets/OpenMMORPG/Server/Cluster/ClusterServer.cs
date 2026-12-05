@@ -16,7 +16,7 @@ namespace MultiplayerARPG.MMO
         public override string LogTag { get { return nameof(ClusterServer); } }
 
         private readonly CentralNetworkManager _centralNetworkManager;
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         // Login server peers
         private Dictionary<long, CentralServerPeerInfo> _loginServerPeers = new Dictionary<long, CentralServerPeerInfo>();
         public Dictionary<long, CentralServerPeerInfo> LoginServerPeers => _loginServerPeers;
@@ -56,12 +56,18 @@ namespace MultiplayerARPG.MMO
         // entries are removed when that connection disconnects (before its ID can be reused)
         private Dictionary<string, SocialCharacterData> _mapUsersByUserId = new Dictionary<string, SocialCharacterData>();
         private Dictionary<string, long> _mapUserConnectionIds = new Dictionary<string, long>();
+
+        // Which connections are served, see `ServerPeerGate`: a connection is a server of this deployment
+        // once it registered with a valid hash, until then only its register request is read
+        private readonly ServerPeerGate _gate = new ServerPeerGate(nameof(ClusterServer), "cluster");
+        private readonly List<long> _timedOutConnectionIds = new List<long>();
+        public ServerPeerGate Gate => _gate;
 #endif
 
         public ClusterServer(CentralNetworkManager centralNetworkManager) : base(new LiteNetLibTransport("CLUSTER", 16, 16))
         {
             _centralNetworkManager = centralNetworkManager;
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             EnableRequestResponse(MMOMessageTypes.Request, MMOMessageTypes.Response);
             // Generic
             RegisterRequestHandler<RequestAppServerRegisterMessage, ResponseAppServerRegisterMessage>(MMORequestTypes.AppServerRegister, HandleRequestAppServerRegister);
@@ -91,17 +97,24 @@ namespace MultiplayerARPG.MMO
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public bool StartServer()
         {
             return StartServer(_centralNetworkManager.clusterServerPort, int.MaxValue);
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+        protected override void OnStartServer()
+        {
+            base.OnStartServer();
+            ServerPeerGate.PinPeerAddresses(Transport);
+        }
+
         protected override void OnStopServer()
         {
             base.OnStopServer();
+            _gate.Clear();
             _loginServerPeers.Clear();
             _mapSpawnServerPeers.Clear();
             _mapServerPeers.Clear();
@@ -113,7 +126,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void OnServerReceive(TransportEventData eventData)
         {
             CentralServerPeerInfo tempPeerInfo;
@@ -122,13 +135,19 @@ namespace MultiplayerARPG.MMO
                 case ENetworkEvent.ConnectEvent:
                     Logging.Log(LogTag, $"OnPeerConnected peer.ConnectionId: {eventData.connectionId}");
                     ConnectionIds.Add(eventData.connectionId);
+                    if (!_gate.OnPeerConnected(eventData.connectionId, Transport))
+                        Transport.ServerDisconnect(eventData.connectionId);
                     break;
                 case ENetworkEvent.DataEvent:
+                    // Kicking players, chat, spawning maps and the rest are for registered servers only
+                    if (!_gate.Accepts(eventData.connectionId, eventData.reader, RequestMessageType, MMORequestTypes.AppServerRegister))
+                        break;
                     ReadPacket(eventData.connectionId, eventData.reader);
                     break;
                 case ENetworkEvent.DisconnectEvent:
                     Logging.Log(LogTag, $"OnPeerDisconnected peer.ConnectionId: {eventData.connectionId} disconnectInfo.Reason: {eventData.disconnectInfo.Reason}");
                     ConnectionIds.Remove(eventData.connectionId);
+                    _gate.OnPeerDisconnected(eventData.connectionId);
                     // Remove disconnect login server
                     _loginServerPeers.Remove(eventData.connectionId);
                     // Remove disconnect map spawn server
@@ -153,7 +172,25 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+        /// <summary>
+        /// Disconnect connections which did not register in time, call it every frame
+        /// </summary>
+        public void DisconnectUnregisteredPeers()
+        {
+            if (!IsNetworkActive)
+                return;
+            _timedOutConnectionIds.Clear();
+            _gate.TakeTimedOut(ServerPeerGate.NowMilliseconds, _timedOutConnectionIds);
+            for (int i = 0; i < _timedOutConnectionIds.Count; ++i)
+            {
+                Logging.Log(LogTag, $"Disconnecting [{_timedOutConnectionIds[i]}]: it did not register within {ServerPeerGate.AuthorizeTimeoutSeconds} seconds");
+                Transport.ServerDisconnect(_timedOutConnectionIds[i]);
+            }
+        }
+#endif
+
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void RemoveAllocateMapServer(long connectionId)
         {
             List<string> keys = new List<string>(_allocateMapServerPeersByRefId.Keys);
@@ -172,7 +209,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private UniTaskVoid HandleRequestAppServerRegister(
             RequestHandlerData requestHandler,
             RequestAppServerRegisterMessage request,
@@ -180,8 +217,15 @@ namespace MultiplayerARPG.MMO
         {
             long connectionId = requestHandler.ConnectionId;
             UITextKeys message = UITextKeys.NONE;
-            if (request.ValidateHash())
+            long now = ServerSecret.Now;
+            ServerSecretCheck check = request.CheckHash(ServerSecret.Value, now);
+            // With a secret a proof is accepted once. Without one the hash is the old kind, the same for every registration of a type
+            if (check == ServerSecretCheck.Valid && ServerSecret.IsSet && !_gate.TryUseProof(request.hash, request.time, now))
+                check = ServerSecretCheck.Replayed;
+            if (check == ServerSecretCheck.Valid)
             {
+                // It is a server of this deployment, whether or not what it registers is accepted below
+                _gate.Authorize(connectionId);
                 CentralServerPeerInfo peerInfo = request.peerInfo;
                 string key = peerInfo.GetPeerInfoKey();
                 peerInfo.connectionId = connectionId;
@@ -256,7 +300,16 @@ namespace MultiplayerARPG.MMO
             else
             {
                 message = UITextKeys.UI_ERROR_INVALID_SERVER_HASH;
-                Logging.Log(LogTag, $"Register Server Failed: [{connectionId}] [{message}]");
+                string reason;
+                if (check == ServerSecretCheck.Replayed)
+                    reason = "this exact registration was accepted before. Someone is replaying a captured one, or two servers send the same one.";
+                else if (check == ServerSecretCheck.WrongTime)
+                    reason = $"its clock differs from this server's by {System.Math.Abs(now - request.time)} seconds, the limit is {ServerSecret.MaxClockDifferenceSeconds}. Synchronise the clocks of both machines.";
+                else if (ServerSecret.IsSet)
+                    reason = $"it does not have this server's `{ProcessArguments.CONFIG_SERVER_SECRET}`. Every server of one deployment must be given the same one.";
+                else
+                    reason = $"its hash is wrong. This server has no `{ProcessArguments.CONFIG_SERVER_SECRET}`, if the other server has one, set the same here.";
+                Logging.LogError(LogTag, $"Register Server Failed: [{connectionId}] [{message}] {reason}");
             }
             // Response
             result.Invoke(
@@ -269,7 +322,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         /// <summary>
         /// This function will be used to send connection information to connected map servers and cluster servers
         /// </summary>
@@ -319,7 +372,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private UniTaskVoid HandleRequestAppServerAddress(
             RequestHandlerData requestHandler,
             RequestAppServerAddressMessage request,
@@ -383,7 +436,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void HandleChat(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -396,7 +449,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void HandleUpdateMapUser(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -406,7 +459,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void TrackMapUser(UpdateUserCharacterMessage.UpdateType updateType, SocialCharacterData userData, long connectionId)
         {
             if (string.IsNullOrEmpty(userData.userId))
@@ -440,7 +493,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void RemoveMapUsers(long connectionId)
         {
             List<string> userIds = new List<string>();
@@ -459,7 +512,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void HandleKickMapUser(MessageHandlerData messageHandler)
         {
             string kickUserId = messageHandler.Reader.GetString();
@@ -468,7 +521,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void HandlePlayerCharacterRemoved(MessageHandlerData messageHandler)
         {
             string kickUserId = messageHandler.Reader.GetString();
@@ -477,7 +530,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void HandleUpdatePartyMember(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -492,7 +545,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void HandleUpdateParty(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -507,7 +560,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void HandleUpdateGuildMember(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -522,7 +575,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void HandleUpdateGuild(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -537,7 +590,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void HandleUpdateUserCount(MessageHandlerData messageHandler)
         {
             long connectionId = messageHandler.ConnectionId;
@@ -550,7 +603,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void UpdateMapUser(UpdateUserCharacterMessage.UpdateType updateType, SocialCharacterData userData, long exceptConnectionId)
         {
             foreach (long mapServerConnectionId in _mapServerPeers.Keys)
@@ -562,7 +615,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void UpdateMapUser(long connectionId, UpdateUserCharacterMessage.UpdateType updateType, SocialCharacterData userData)
         {
             UpdateUserCharacterMessage message = new UpdateUserCharacterMessage();
@@ -572,7 +625,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void PlayerCharacterRemoved(string userId, string characterId)
         {
             List<long> mapServerPeerConnectionIds = new List<long>(_mapServerPeers.Keys);
@@ -587,7 +640,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public void KickUser(string userId, UITextKeys message)
         {
             List<long> connectionIds = new List<long>(_mapServerPeers.Keys);
@@ -607,7 +660,7 @@ namespace MultiplayerARPG.MMO
     RequestFindOnlineUserMessage request,
     RequestProceedResultDelegate<ResponseFindOnlineUserMessage> result)
         {
-#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             bool despawned = true;
             if (!string.IsNullOrEmpty(request.userId))
                 despawned = await MapContainsUser(request.userId);
@@ -626,7 +679,7 @@ RequestHandlerData requestHandler,
 EmptyMessage request,
 RequestProceedResultDelegate<ResponseChannelsMessage> result)
         {
-#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new ResponseChannelsMessage()
             {
                 channels = GetChannels()
@@ -640,7 +693,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
             RequestForceDespawnCharacterMessage request,
             RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             bool despawned = true;
             if (!string.IsNullOrEmpty(request.userId))
                 despawned = await ConfirmDespawnCharacter(request.userId, request.characterId, request.channelId);
@@ -659,7 +712,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
     RequestCheckChannelsLimit request,
     RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             string channelId = request.channelId;
             if (_centralNetworkManager.Channels.TryGetValue(channelId, out ChannelData channelData))
             {
@@ -679,7 +732,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
 
         public async UniTask RequestSpawnMap(long mapSpawnConnectionId, RequestSpawnMapMessage request, string key, RequestProceedResultDelegate<ResponseSpawnMapMessage> resultForMapServer)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             AsyncResponseData<ResponseSpawnMapMessage> spawnResult = await SendRequestAsync<RequestSpawnMapMessage, ResponseSpawnMapMessage>(mapSpawnConnectionId, MMORequestTypes.SpawnMap, request, _centralNetworkManager.mapSpawnMillisecondsTimeout);
             if (!spawnResult.IsSuccess)
             {
@@ -703,7 +756,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
             RequestSpawnMapMessage request,
             RequestProceedResultDelegate<ResponseSpawnMapMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Generate a new instance ID, it won't being generated by map-server anymore
             request.instanceId = _centralNetworkManager.DataManager.GenerateMapSpawnInstanceId();
             // Run a map from allocated map-server collection
@@ -740,7 +793,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
             EmptyMessage request,
             RequestProceedResultDelegate<ResponseUserCountMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             result.InvokeSuccess(new ResponseUserCountMessage()
             {
                 userCount = CountUsers(),
@@ -751,7 +804,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
 
         public List<ChannelEntry> GetChannels()
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             Dictionary<string, int> connectionCounts = new Dictionary<string, int>();
             foreach (var peerInfo in MapServerPeers.Values)
             {
@@ -778,7 +831,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
 
         public async UniTask<bool> MapContainsUser(string userId)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             List<long> connectionIds = new List<long>(_mapServerPeers.Keys);
             foreach (long connectionId in connectionIds)
             {
@@ -820,7 +873,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
         public async UniTask<bool> ConfirmDespawnCharacter(string userId, string characterId, string channelId)
         {
             bool allDone = true;
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             List<long> connectionIds = new List<long>(_mapServerPeers.Keys);
             foreach (long connectionId in connectionIds)
             {
@@ -861,7 +914,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
 
         public int CountUsers()
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             int count = 0;
             foreach (var peerInfo in MapServerPeers.Values)
             {
@@ -876,7 +929,7 @@ RequestProceedResultDelegate<ResponseChannelsMessage> result)
         public int CountUsers(string channelId)
         {
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             int count = 0;
             foreach (CentralServerPeerInfo peerInfo in MapServerPeers.Values)
             {

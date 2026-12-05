@@ -4,9 +4,21 @@ using UnityEngine.UI;
 
 namespace Insthync.GraphicSettings
 {
+    /// <summary>
+    /// The Built-in render pipeline's shadow distance (QualitySettings.shadowDistance). URP and HDRP do not read it; use
+    /// UrpShadowDistanceSetting there. Unity 7 deprecates the setting, so there this keeps the value without applying it.
+    /// </summary>
     public class ShadowDistanceSetting : MonoBehaviour, IGraphicSetting
     {
         public const string SAVE_KEY = "GRAPHIC_SETTING_SHADOW_DISTANCE";
+
+#if UNITY_7000_0_OR_NEWER
+        private static float s_shadowDistance = 150f;
+        private static float ShadowDistance { get { return s_shadowDistance; } set { s_shadowDistance = value; } }
+#else
+        private static float ShadowDistance { get { return QualitySettings.shadowDistance; } set { QualitySettings.shadowDistance = value; } }
+#endif
+
         public Slider slider;
         public float valueChangeStepOnClick = 1f;
         public Button buttonIncrease;
@@ -19,7 +31,7 @@ namespace Insthync.GraphicSettings
 
         private void Start()
         {
-            slider.SetValueWithoutNotify(QualitySettings.shadowDistance);
+            slider.SetValueWithoutNotify(ShadowDistance);
             slider.onValueChanged.AddListener(OnValueChanged);
             if (buttonIncrease != null)
                 buttonIncrease.onClick.AddListener(OnClickIncrease);
@@ -62,7 +74,7 @@ namespace Insthync.GraphicSettings
 
         public void Apply()
         {
-            QualitySettings.shadowDistance = slider.value;
+            ShadowDistance = slider.value;
             PlayerPrefs.SetFloat(SAVE_KEY, slider.value);
             PlayerPrefs.Save();
             QualityLevelSetting.MarkAsCustomLevel();
@@ -71,7 +83,7 @@ namespace Insthync.GraphicSettings
         public static void Load()
         {
             if (QualityLevelSetting.IsCustomQualityLevel())
-                QualitySettings.shadowDistance = PlayerPrefs.GetFloat(SAVE_KEY, QualitySettings.shadowDistance);
+                ShadowDistance = PlayerPrefs.GetFloat(SAVE_KEY, ShadowDistance);
         }
     }
 }

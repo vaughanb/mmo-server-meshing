@@ -64,7 +64,7 @@ namespace MultiplayerARPG
             string id = _entity.Id;
             if (string.IsNullOrEmpty(id))
                 return;
-            foreach (BuildingEntity other in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+            foreach (BuildingEntity other in GenericUtils.FindObjects<BuildingEntity>())
             {
                 if (other == _entity || other.IsBuildMode || other.ParentId != id)
                     continue;

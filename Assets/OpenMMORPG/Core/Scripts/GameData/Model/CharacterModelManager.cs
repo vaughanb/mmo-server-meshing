@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using Insthync.AddressableAssetTools;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Serialization;
 #if UNITY_EDITOR
@@ -9,6 +10,7 @@ using UnityEditor;
 namespace MultiplayerARPG
 {
     [DisallowMultipleComponent]
+    [NoAutoStaticsCleanup]
     public partial class CharacterModelManager : BaseGameEntityComponent<BaseGameEntity>
     {
         public static readonly object EntityHidder = new object();

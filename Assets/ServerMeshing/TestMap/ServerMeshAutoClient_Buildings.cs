@@ -144,7 +144,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (string.IsNullOrEmpty(id))
                 return null;
-            foreach (BuildingEntity be in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+            foreach (BuildingEntity be in GenericUtils.FindObjects<BuildingEntity>())
                 if (be != null && string.Equals(be.Id, id, System.StringComparison.Ordinal)) return be;
             return null;
         }
@@ -182,7 +182,7 @@ namespace MultiplayerARPG.MMO.Mesh
             BuildingEntity built = null;
             while (Time.realtimeSinceStartup < end && built == null)
             {
-                foreach (BuildingEntity be in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+                foreach (BuildingEntity be in GenericUtils.FindObjects<BuildingEntity>())
                 {
                     if (be != null && kind(be) && !string.IsNullOrEmpty(be.Id) && Vector3.Distance(be.EntityTransform.position, place) < 1f) { built = be; break; }
                 }
@@ -468,7 +468,7 @@ namespace MultiplayerARPG.MMO.Mesh
             while (Time.realtimeSinceStartup < end)
             {
                 near = 0;
-                foreach (BuildingEntity be in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+                foreach (BuildingEntity be in GenericUtils.FindObjects<BuildingEntity>())
                     if (be != null && Vector3.Distance(be.EntityTransform.position, wallAt) <= 10f) near++;
                 if (near >= 3) break;
                 yield return new WaitForSecondsRealtime(0.5f);

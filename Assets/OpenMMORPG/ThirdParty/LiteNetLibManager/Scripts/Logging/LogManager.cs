@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LiteNetLibManager
 {
@@ -53,6 +54,7 @@ namespace LiteNetLibManager
         }
     }
 
+    [NoAutoStaticsCleanup]
     public static partial class LogManager
     {
         public static LoggerManager LoggerManager { get; set; }

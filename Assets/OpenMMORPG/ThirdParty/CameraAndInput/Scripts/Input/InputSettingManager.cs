@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -6,7 +7,8 @@ using UnityEngine.InputSystem;
 
 namespace Insthync.CameraAndInput
 {
-    public class InputSettingManager : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class InputSettingManager : MonoBehaviour
     {
         [System.Serializable]
         public struct InputSetting

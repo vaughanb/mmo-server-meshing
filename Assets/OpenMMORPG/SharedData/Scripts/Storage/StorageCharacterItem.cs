@@ -1,5 +1,6 @@
 ﻿using Cysharp.Text;
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
@@ -13,6 +14,7 @@ namespace MultiplayerARPG
     }
 
     [System.Serializable]
+    [NoAutoStaticsCleanup]
     public partial struct StorageCharacterItem : INetSerializable
     {
         public static readonly StorageCharacterItem Empty = new StorageCharacterItem();
@@ -36,6 +38,7 @@ namespace MultiplayerARPG
         }
     }
 
+    [NoAutoStaticsCleanup]
     public struct StorageId
     {
         public static readonly StorageId Empty = new StorageId(StorageType.None, string.Empty);
@@ -69,6 +72,7 @@ namespace MultiplayerARPG
         }
     }
 
+    [NoAutoStaticsCleanup]
     public struct StorageItemId
     {
         public static readonly StorageItemId Empty = new StorageItemId(StorageType.None, string.Empty, -1);

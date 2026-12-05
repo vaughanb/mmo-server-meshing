@@ -308,7 +308,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             BasePlayerCharacterEntity own = GameInstance.PlayingCharacterEntity;
             int seen = 0;
-            foreach (BasePlayerCharacterEntity player in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+            foreach (BasePlayerCharacterEntity player in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
             {
                 if (player != null && player != own)
                     ++seen;
@@ -365,7 +365,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             while (true)
             {
-                foreach (UtilsComponents.RaycastButtonManager3D m in FindObjectsByType<UtilsComponents.RaycastButtonManager3D>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (UtilsComponents.RaycastButtonManager3D m in GenericUtils.FindObjects<UtilsComponents.RaycastButtonManager3D>(FindObjectsInactive.Include))
                 {
                     if (m != null && m.enabled)
                         m.enabled = false;
@@ -562,7 +562,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             BasePlayerCharacterEntity self = GameInstance.PlayingCharacterEntity;
             if (self == null) return null;
-            foreach (BaseMonsterCharacterEntity m in FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None))
+            foreach (BaseMonsterCharacterEntity m in GenericUtils.FindObjects<BaseMonsterCharacterEntity>())
             {
                 if (m != null && m.IsSummoned && m.Summoner.objectId == self.ObjectId && !m.IsDead()) return m;
             }
@@ -718,23 +718,23 @@ namespace MultiplayerARPG.MMO.Mesh
                 presentNow.Clear();
                 float now = Time.realtimeSinceStartup;
                 // Players and their mounts every frame: an absence is measured in frames.
-                foreach (BasePlayerCharacterEntity pe in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+                foreach (BasePlayerCharacterEntity pe in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
                 {
                     if (pe == GameInstance.PlayingCharacterEntity || string.IsNullOrEmpty(pe.CharacterName)) continue;
-                    Track(pe.CharacterName, pe.GetInstanceID(), pe.EntityTransform.position, now, "");
+                    Track(pe.CharacterName, MeshObjectId.Of(pe), pe.EntityTransform.position, now, "");
                 }
-                foreach (VehicleEntity ve in FindObjectsByType<VehicleEntity>(FindObjectsSortMode.None))
+                foreach (VehicleEntity ve in GenericUtils.FindObjects<VehicleEntity>())
                 {
                     BaseGameEntity driver = ve.HasDriver ? ve.GetPassenger(0) : null; // GetPassenger indexes the seat map directly
                     if (driver == null || ReferenceEquals(driver, GameInstance.PlayingCharacterEntity) || !(driver is BaseCharacterEntity dc) || string.IsNullOrEmpty(dc.CharacterName)) continue;
-                    Track("mount of " + dc.CharacterName, ve.GetInstanceID(), ve.EntityTransform.position, now, $"({ve.name}) ");
+                    Track("mount of " + dc.CharacterName, MeshObjectId.Of(ve), ve.EntityTransform.position, now, $"({ve.name}) ");
                 }
                 // Everything else twice a second: pets, positions beyond the line, attacks, skills, missiles.
                 bool sampled = Time.realtimeSinceStartup >= nextSample;
                 if (sampled)
                 {
                     nextSample = Time.realtimeSinceStartup + 0.5f;
-                    foreach (BaseCharacterEntity e in FindObjectsByType<BaseCharacterEntity>(FindObjectsSortMode.None))
+                    foreach (BaseCharacterEntity e in GenericUtils.FindObjects<BaseCharacterEntity>())
                     {
                         if (e == GameInstance.PlayingCharacterEntity) continue;
                         Vector3 pos = e.EntityTransform.position;
@@ -742,23 +742,23 @@ namespace MultiplayerARPG.MMO.Mesh
                         {
                             BaseCharacterEntity owner = me.SummonerEntity;
                             if (owner != null && !ReferenceEquals(owner, GameInstance.PlayingCharacterEntity) && !string.IsNullOrEmpty(owner.CharacterName))
-                                Track(petPrefix + owner.CharacterName, me.GetInstanceID(), pos, now, $"({me.CharacterName}, objectId={me.ObjectId}) ");
+                                Track(petPrefix + owner.CharacterName, MeshObjectId.Of(me), pos, now, $"({me.CharacterName}, objectId={me.ObjectId}) ");
                         }
                         string key = $"{e.GetType().Name}|{e.CharacterName}|{e.ObjectId}";
                         if (!seen.TryGetValue(key, out List<Vector3> list)) { list = new List<Vector3>(); seen[key] = list; Log($"Saw other entity '{e.CharacterName}' ({e.GetType().Name}) at {pos}"); }
                         if (pos.x < observeGhostBeyondX) continue; // still on our own server; not a ghost
                         if (list.Count == 0 || Vector3.Distance(list[list.Count - 1], pos) > 0.5f) list.Add(pos);
                         bool attacking = e.AttackComponent != null && e.AttackComponent.IsAttacking;
-                        int eid = e.GetInstanceID();
+                        int eid = MeshObjectId.Of(e);
                         if (attacking && attackingNow.Add(eid)) { ghostAttacks++; Log($"Ghost '{e.CharacterName}' attacks at {pos}"); }
                         else if (!attacking) attackingNow.Remove(eid);
                         bool casting = e.UseSkillComponent != null && e.UseSkillComponent.IsUsingSkill;
                         if (casting && castingNow.Add(eid)) { ghostSkills++; Log($"Ghost '{e.CharacterName}' uses a skill at {pos}"); }
                         else if (!casting) castingNow.Remove(eid);
                     }
-                    foreach (MissileDamageEntity m in FindObjectsByType<MissileDamageEntity>(FindObjectsSortMode.None))
+                    foreach (MissileDamageEntity m in GenericUtils.FindObjects<MissileDamageEntity>())
                     {
-                        if (m != null && m.gameObject.activeInHierarchy && m.transform.position.x >= observeGhostBeyondX - 5f && missileIds.Add(m.GetInstanceID()))
+                        if (m != null && m.gameObject.activeInHierarchy && m.transform.position.x >= observeGhostBeyondX - 5f && missileIds.Add(MeshObjectId.Of(m)))
                             Log($"Missile seen at {m.transform.position}");
                     }
                 }
@@ -829,7 +829,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 self = GameInstance.PlayingCharacterEntity;
                 if (self == null || self.IsDead()) break;
                 BasePlayerCharacterEntity target = null; float best = float.MaxValue;
-                foreach (BasePlayerCharacterEntity pe in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+                foreach (BasePlayerCharacterEntity pe in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
                 {
                     if (pe == self || pe.IsDead() || string.IsNullOrEmpty(pe.CharacterName) || pe.EntityTransform.position.x < observeGhostBeyondX) continue;
                     float d = Vector3.Distance(self.EntityTransform.position, pe.EntityTransform.position);
@@ -914,10 +914,10 @@ namespace MultiplayerARPG.MMO.Mesh
                 if (self.IsWeaponsSheathed && self.IsOwnerClient)
                     self.IsWeaponsSheathed = false; // the demo starts characters sheathed, and a sheathed character's Attack does nothing
                 HarvestableEntity target = null; float best = float.MaxValue;
-                foreach (HarvestableEntity he in FindObjectsByType<HarvestableEntity>(FindObjectsSortMode.None))
+                foreach (HarvestableEntity he in GenericUtils.FindObjects<HarvestableEntity>())
                 {
                     if (he == null || !he.gameObject.activeInHierarchy || he.EntityTransform.position.x < observeGhostBeyondX) continue;
-                    if (seen.Add(he.GetInstanceID())) { nodesSeen++; Log($"harvest: node seen at {he.EntityTransform.position} hp={he.CurrentHp}/{he.MaxHp}"); }
+                    if (seen.Add(MeshObjectId.Of(he))) { nodesSeen++; Log($"harvest: node seen at {he.EntityTransform.position} hp={he.CurrentHp}/{he.MaxHp}"); }
                     float d = Vector3.Distance(self.EntityTransform.position, he.EntityTransform.position);
                     if (d < best) { best = d; target = he; }
                 }
@@ -994,14 +994,14 @@ namespace MultiplayerARPG.MMO.Mesh
             if (index < 0) { Fail("no building item in the bag"); yield break; }
             Vector3 place = new Vector3(observeGhostBeyondX + 3f, 0f, walkTargetZ);
             int countBefore = 0;
-            foreach (BuildingEntity be in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None)) if (be.EntityTransform.position.x >= observeGhostBeyondX) countBefore++;
+            foreach (BuildingEntity be in GenericUtils.FindObjects<BuildingEntity>()) if (be.EntityTransform.position.x >= observeGhostBeyondX) countBefore++;
             bool sent = self.BuildingComponent.CallCmdConstructBuilding(index, place, Vector3.zero, 0);
             Log($"build: item slot {index} at {place} sent={sent} (buildings beyond the line before: {countBefore})");
             float end = Time.realtimeSinceStartup + 30f;
             BuildingEntity built = null;
             while (Time.realtimeSinceStartup < end && built == null)
             {
-                foreach (BuildingEntity be in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+                foreach (BuildingEntity be in GenericUtils.FindObjects<BuildingEntity>())
                     if (be.EntityTransform.position.x >= observeGhostBeyondX && Vector3.Distance(be.EntityTransform.position, place) < 2f) { built = be; break; }
                 yield return null;
             }
@@ -1125,7 +1125,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 {
                     // Nearest alive monster we can reach without leaving our side.
                     target = null; float best = float.MaxValue;
-                    foreach (BaseMonsterCharacterEntity m in FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None))
+                    foreach (BaseMonsterCharacterEntity m in GenericUtils.FindObjects<BaseMonsterCharacterEntity>())
                     {
                         if (m == null || m.IsDead() || Beyond(m.EntityTransform.position.x, attackRange + 0.5f)) continue;
                         float d = Vector3.Distance(m.EntityTransform.position, self.EntityTransform.position);
@@ -1194,7 +1194,7 @@ namespace MultiplayerARPG.MMO.Mesh
                     // Nothing within reach: bait. Stand on the line level with the nearest monster that is close enough
                     // to the line to notice our ghost over there (visual range ~5 m), so it comes to us.
                     BaseMonsterCharacterEntity bait = null; float bestBait = float.MaxValue;
-                    foreach (BaseMonsterCharacterEntity m in FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None))
+                    foreach (BaseMonsterCharacterEntity m in GenericUtils.FindObjects<BaseMonsterCharacterEntity>())
                     {
                         if (m == null || m.IsDead() || Beyond(m.EntityTransform.position.x, 6f)) continue;
                         float d = Mathf.Abs(m.EntityTransform.position.z - self.EntityTransform.position.z);
@@ -1211,7 +1211,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 {
                     nextAllyCast = Time.realtimeSinceStartup + 5f;
                     BasePlayerCharacterEntity ally = null; float bestAlly = 12f;
-                    foreach (BasePlayerCharacterEntity pe in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+                    foreach (BasePlayerCharacterEntity pe in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
                     {
                         if (pe == null || ReferenceEquals(pe, self) || pe.IsDead()) continue;
                         float d = Vector3.Distance(pe.EntityTransform.position, self.EntityTransform.position);
@@ -1225,7 +1225,7 @@ namespace MultiplayerARPG.MMO.Mesh
                         Log($"cast ally skill {allySkillId} on '{ally.CharacterName}' at {ally.EntityTransform.position} (dist {bestAlly:0.#}) sent={sent}");
                     }
                 }
-                foreach (ItemDropEntity drop in FindObjectsByType<ItemDropEntity>(FindObjectsSortMode.None))
+                foreach (ItemDropEntity drop in GenericUtils.FindObjects<ItemDropEntity>())
                 {
                     if (drop == null) continue;
                     if (dropsSeen.Add(drop.ObjectId))

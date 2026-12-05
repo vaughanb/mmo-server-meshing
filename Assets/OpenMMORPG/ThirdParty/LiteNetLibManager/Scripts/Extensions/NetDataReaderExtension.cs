@@ -31,7 +31,7 @@ namespace LiteNetLib.Utils
                 return enumType == null ? value : Enum.ToObject(enumType, value);
             }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             Debug.LogWarning($"No reader registered for type: {type.FullName}");
 #endif
             if (typeof(INetSerializable).IsAssignableFrom(type))

@@ -243,7 +243,7 @@ namespace MultiplayerARPG.MMO.Mesh
             for (int round = 0; round < 3; ++round)
             {
                 System.Text.StringBuilder names = new System.Text.StringBuilder();
-                foreach (BasePlayerCharacterEntity entity in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+                foreach (BasePlayerCharacterEntity entity in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
                     if (entity != null && !entity.IsOwnerClient)
                         names.Append(entity.CharacterName).Append('@').Append(entity.EntityTransform.position.x.ToString("0.#")).Append(' ');
                 Log($"social: other players in sight after {round * 10} s: {(names.Length > 0 ? names.ToString() : "none")}");
@@ -300,7 +300,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             BasePlayerCharacterEntity self = GameInstance.PlayingCharacterEntity, nearest = null;
             float best = float.MaxValue;
-            foreach (BasePlayerCharacterEntity entity in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+            foreach (BasePlayerCharacterEntity entity in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
             {
                 if (entity == null || entity.IsOwnerClient || string.IsNullOrEmpty(entity.CharacterName))
                     continue;

@@ -5,7 +5,7 @@ namespace MultiplayerARPG.MMO
 {
     public partial class BaseDatabase : MonoBehaviour
     {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void Awake()
         {
             UserLoginManager = GetComponentInChildren<IDatabaseUserLogin>();

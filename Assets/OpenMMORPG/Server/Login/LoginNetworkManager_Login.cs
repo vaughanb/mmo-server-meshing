@@ -50,12 +50,32 @@ namespace MultiplayerARPG.MMO
             RequestUserLoginMessage request,
             RequestProceedResultDelegate<ResponseUserLoginMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (disableDefaultLogin)
             {
                 result.InvokeError(new ResponseUserLoginMessage()
                 {
                     message = UITextKeys.UI_ERROR_SERVICE_NOT_AVAILABLE,
+                });
+                return;
+            }
+
+            // Nowhere left to wait: say so now, not after the client has given up
+            if (activeLogins >= MaxConcurrentRequest && floodProtection.loginMaxQueue > 0 && loginQueue.Count >= floodProtection.loginMaxQueue)
+            {
+                result.InvokeError(new ResponseUserLoginMessage()
+                {
+                    message = UITextKeys.UI_ERROR_SERVICE_NOT_AVAILABLE,
+                });
+                return;
+            }
+
+            // Before anything is asked of the database
+            if (FloodGuard.TryBeginLogin(requestHandler.ConnectionId, request.username, out LoginFloodGuard.LoginTicket ticket) != LoginFloodGuard.Verdict.Allowed)
+            {
+                result.InvokeError(new ResponseUserLoginMessage()
+                {
+                    message = UITextKeys.UI_ERROR_TOO_MANY_REQUESTS,
                 });
                 return;
             }
@@ -66,20 +86,28 @@ namespace MultiplayerARPG.MMO
                 {
                     handler = requestHandler,
                     request = request,
-                    result = result
+                    result = result,
+                    ticket = ticket,
                 });
                 return;
             }
 
-            await ProcessLogin(requestHandler, request, result);
+            await ProcessLogin(requestHandler, request, result, ticket);
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+        /// <summary>
+        /// A queued login older than this is answered with an error instead of being checked: the
+        /// client stops waiting for its reply after 30 seconds.
+        /// </summary>
+        public const long LoginQueueTimeoutMilliseconds = 25000;
+
         private async UniTask ProcessLogin(
             RequestHandlerData handler,
             RequestUserLoginMessage request,
-            RequestProceedResultDelegate<ResponseUserLoginMessage> result)
+            RequestProceedResultDelegate<ResponseUserLoginMessage> result,
+            LoginFloodGuard.LoginTicket ticket)
         {
             activeLogins++;
 
@@ -103,18 +131,22 @@ namespace MultiplayerARPG.MMO
                 string accessToken = string.Empty;
                 if (string.IsNullOrEmpty(userId))
                 {
+                    FloodGuard.LoginFailed(ticket);
                     result.InvokeError(new ResponseUserLoginMessage()
                     {
                         message = UITextKeys.UI_ERROR_INVALID_USERNAME_OR_PASSWORD,
                     });
                     return;
                 }
+                FloodGuard.LoginPasswordAccepted(ticket);
                 // User already logged in
                 if (_userPeersByUserId.ContainsKey(userId) || await MapContainsUser(userId))
                 {
                     // Kick the user from game
-                    if (_userPeersByUserId.ContainsKey(userId))
-                        KickClient(_userPeersByUserId[userId].connectionId, UITextKeys.UI_ERROR_ACCOUNT_LOGGED_IN_BY_OTHER);
+                    // Only while the connection is still this user's: connection IDs are used again
+                    if (_userPeersByUserId.TryGetValue(userId, out CentralUserPeerInfo loggedInUserPeerInfo) &&
+                        IsUserPeerConnection(userId, loggedInUserPeerInfo.connectionId))
+                        KickClient(loggedInUserPeerInfo.connectionId, UITextKeys.UI_ERROR_ACCOUNT_LOGGED_IN_BY_OTHER);
                     KickUser(userId, UITextKeys.UI_ERROR_ACCOUNT_LOGGED_IN_BY_OTHER);
                     RemoveUserPeerByUserId(userId, out _);
                     result.InvokeError(new ResponseUserLoginMessage()
@@ -186,15 +218,12 @@ namespace MultiplayerARPG.MMO
                     });
                     return;
                 }
+                // Its connection closed while the database was being asked. Nobody is there to answer, and nothing
+                // would ever remove the user from a connection which is already gone
+                if (!FloodGuard.IsStillConnected(ticket))
+                    return;
                 // Update peer info
-                CentralUserPeerInfo userPeerInfo = new CentralUserPeerInfo()
-                {
-                    connectionId = connectionId,
-                    userId = userId,
-                    accessToken = accessToken,
-                };
-                _userPeersByUserId[userId] = userPeerInfo;
-                _userPeers[connectionId] = userPeerInfo;
+                SetUserPeer(connectionId, userId, accessToken);
                 // Response
                 result.InvokeSuccess(new ResponseUserLoginMessage()
                 {
@@ -206,20 +235,36 @@ namespace MultiplayerARPG.MMO
             finally
             {
                 activeLogins--;
+                FloodGuard.EndLogin(ticket);
                 TryDequeue();
             }
         }
 
         private void TryDequeue()
         {
-            if (loginQueue.Count == 0)
-                return;
+            while (loginQueue.Count > 0)
+            {
+                if (activeLogins >= MaxConcurrentRequest)
+                    return;
 
-            if (activeLogins >= MaxConcurrentRequest)
+                var entry = loginQueue.Dequeue();
+                // Its connection closed while it waited. Nobody is there to answer, and the
+                // connection id may belong to another client by now.
+                if (!FloodGuard.IsStillConnected(entry.ticket))
+                    continue;
+                // It waited so long that the client is about to give up, or has
+                if (FloodGuard.Now - entry.ticket.startedAt > LoginQueueTimeoutMilliseconds)
+                {
+                    FloodGuard.EndLogin(entry.ticket);
+                    entry.result.InvokeError(new ResponseUserLoginMessage()
+                    {
+                        message = UITextKeys.UI_ERROR_SERVICE_NOT_AVAILABLE,
+                    });
+                    continue;
+                }
+                ProcessLogin(entry.handler, entry.request, entry.result, entry.ticket).Forget();
                 return;
-
-            var entry = loginQueue.Dequeue();
-            ProcessLogin(entry.handler, entry.request, entry.result).Forget();
+            }
         }
 
 #endif
@@ -230,7 +275,7 @@ namespace MultiplayerARPG.MMO
             RequestUserRegisterMessage request,
             RequestProceedResultDelegate<ResponseUserRegisterMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (disableDefaultLogin)
             {
                 result.InvokeError(new ResponseUserRegisterMessage()
@@ -239,6 +284,23 @@ namespace MultiplayerARPG.MMO
                 });
                 return;
             }
+            // Before anything is asked of the database
+            if (FloodGuard.TryBeginRegister(requestHandler.ConnectionId, out LoginFloodGuard.RegisterTicket registerTicket) != LoginFloodGuard.Verdict.Allowed)
+            {
+                result.InvokeError(new ResponseUserRegisterMessage()
+                {
+                    message = UITextKeys.UI_ERROR_TOO_MANY_REQUESTS,
+                });
+                return;
+            }
+            // The request holds one of its address's account slots. Every path below answers
+            // exactly once, so give the slot back there unless an account was made.
+            RequestProceedResultDelegate<ResponseUserRegisterMessage> answer = result;
+            result = (responseCode, response, extraResponseSerializer) =>
+            {
+                FloodGuard.EndRegister(registerTicket, responseCode == AckResponseCode.Success);
+                answer(responseCode, response, extraResponseSerializer);
+            };
             string username = request.username.Trim();
             string password = request.password.Trim();
             string email = request.email.Trim();
@@ -349,7 +411,7 @@ namespace MultiplayerARPG.MMO
             EmptyMessage request,
             RequestProceedResultDelegate<EmptyMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (RemoveUserPeerByConnectionId(requestHandler.ConnectionId, out CentralUserPeerInfo userPeerInfo))
             {
                 // Clear access token
@@ -374,8 +436,9 @@ namespace MultiplayerARPG.MMO
             RequestValidateAccessTokenMessage request,
             RequestProceedResultDelegate<ResponseValidateAccessTokenMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             long connectionId = requestHandler.ConnectionId;
+            long connectionSerial = FloodGuard.GetConnectionSerial(connectionId);
             string userId = request.userId;
             string accessToken = request.accessToken;
             DatabaseApiResult<ValidateAccessTokenResp> validateAccessTokenResp = await DatabaseClient.ValidateAccessTokenAsync(new ValidateAccessTokenReq()
@@ -421,16 +484,12 @@ namespace MultiplayerARPG.MMO
                 });
                 return;
             }
+            // Its connection closed while the database was being asked. Nobody is there to answer, and nothing
+            // would ever remove the user from a connection which is already gone
+            if (!FloodGuard.IsStillConnected(connectionId, connectionSerial))
+                return;
             // Update peer info
-            RemoveUserPeerByUserId(userId, out _);
-            CentralUserPeerInfo userPeerInfo = new CentralUserPeerInfo()
-            {
-                connectionId = connectionId,
-                userId = userId,
-                accessToken = accessToken,
-            };
-            _userPeersByUserId[userId] = userPeerInfo;
-            _userPeers[connectionId] = userPeerInfo;
+            SetUserPeer(connectionId, userId, accessToken);
             // Response
             result.InvokeSuccess(new ResponseValidateAccessTokenMessage()
             {
@@ -446,7 +505,7 @@ namespace MultiplayerARPG.MMO
             EmptyMessage request,
             RequestProceedResultDelegate<ResponseChannelsMessage> result)
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             // Response
             result.InvokeSuccess(new ResponseChannelsMessage()
             {

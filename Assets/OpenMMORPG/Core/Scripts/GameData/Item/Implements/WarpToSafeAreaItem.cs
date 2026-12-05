@@ -81,7 +81,7 @@ namespace MultiplayerARPG
                 return false;
             if (!characterEntity.CanUseItem())
                 return false;
-            SafeArea[] safeAreas = FindObjectsByType<SafeArea>(FindObjectsSortMode.None);
+            SafeArea[] safeAreas = GenericUtils.FindObjects<SafeArea>();
             SafeArea randomedSafeArea = safeAreas.GetRandomObjectInArray(out _);
             if (!randomedSafeArea)
                 return false;

@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 
 namespace OpenMMORPG.KitUpdater
 {
@@ -36,6 +37,7 @@ namespace OpenMMORPG.KitUpdater
     /// Releases of the kit repository on GitHub. The manifest is a release asset; files come from the tagged tree, which
     /// is exactly what the release archive was built from.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class GitHubKitSource : IKitSource
     {
         public const string Repository = "open-mmorpg/OpenMMORPG";

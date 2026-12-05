@@ -1,12 +1,14 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using LiteNetLibManager;
-using System.Reflection;
+using System.Linq;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class CharacterEntityCreatorEditor : EditorWindow
     {
         public enum CharacterEntityType
@@ -38,31 +40,23 @@ namespace MultiplayerARPG
             modelNames.Clear();
             movementFactories.Clear();
             movementNames.Clear();
-            System.Type modelFactoryType = typeof(ICharacterModelFactory);
-            System.Type movementFactoryType = typeof(IEntityMovementFactory);
-            Assembly[] assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
-            foreach (Assembly assembly in assemblies)
+            // TypeCache returns types in no set order; sorting keeps the popups' order fixed.
+            foreach (System.Type type in TypeCache.GetTypesDerivedFrom<ICharacterModelFactory>().OrderBy(t => t.FullName, System.StringComparer.Ordinal))
             {
-                foreach (System.Type type in assembly.GetTypes())
+                ICharacterModelFactory modelFactory = System.Activator.CreateInstance(type) as ICharacterModelFactory;
+                if (modelFactory.DimensionType == DimensionType.Dimension3D)
                 {
-                    if (type != modelFactoryType && modelFactoryType.IsAssignableFrom(type))
-                    {
-                        ICharacterModelFactory modelFactory = System.Activator.CreateInstance(type) as ICharacterModelFactory;
-                        if (modelFactory.DimensionType == DimensionType.Dimension3D)
-                        {
-                            modelFactories.Add(modelFactory);
-                            modelNames.Add(modelFactory.Name);
-                        }
-                    }
-                    if (type != movementFactoryType && movementFactoryType.IsAssignableFrom(type))
-                    {
-                        IEntityMovementFactory movementFactory = System.Activator.CreateInstance(type) as IEntityMovementFactory;
-                        if (movementFactory.DimensionType == DimensionType.Dimension3D)
-                        {
-                            movementFactories.Add(movementFactory);
-                            movementNames.Add(movementFactory.Name);
-                        }
-                    }
+                    modelFactories.Add(modelFactory);
+                    modelNames.Add(modelFactory.Name);
+                }
+            }
+            foreach (System.Type type in TypeCache.GetTypesDerivedFrom<IEntityMovementFactory>().OrderBy(t => t.FullName, System.StringComparer.Ordinal))
+            {
+                IEntityMovementFactory movementFactory = System.Activator.CreateInstance(type) as IEntityMovementFactory;
+                if (movementFactory.DimensionType == DimensionType.Dimension3D)
+                {
+                    movementFactories.Add(movementFactory);
+                    movementNames.Add(movementFactory.Name);
                 }
             }
 

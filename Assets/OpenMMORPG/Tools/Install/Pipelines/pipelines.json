@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kitVersion": "dev",
-  "builtFrom": "06f942bd0564+",
+  "builtFrom": "c5d8613ea578+",
   "prefix": "Assets/OpenMMORPG",
   "pipelines": [
     {
@@ -250,7 +250,7 @@
         },
         {
           "path": "Demo/Editor/TerrainShaderRepair.cs",
-          "hash": "bf13845abd12753f3ae6298c084cfca506ab2cf7"
+          "hash": "a5835dcd751ebf1182e499ad0d44172bd665df8b"
         },
         {
           "path": "Demo/Materials/BaseColor.mat",
@@ -274,7 +274,7 @@
         },
         {
           "path": "Demo/Materials/CryptSky.mat",
-          "hash": "c75b1bc6b13c3e907cc23ab9ce42a899529ca8b2"
+          "hash": "eda4526d2ffaff60f5ac59d30d84175c70985195"
         },
         {
           "path": "Demo/Materials/DarkSeaGreen.mat",
@@ -510,11 +510,11 @@
         },
         {
           "path": "Demo/Scenes/00Init.unity",
-          "hash": "0d1402154c5caed6efb8ca1b2a6be92e7c52b08a"
+          "hash": "06ffefb47e735e786aa334728b963bea07f2691e"
         },
         {
           "path": "Demo/Scenes/01Home-Singleplayer.unity",
-          "hash": "a37d25fa02fe9359fccdca7d16c7431d47bd7724"
+          "hash": "fda45faf4483302c958d07198e6d48eb2d5fec1a"
         },
         {
           "path": "Demo/Scenes/01Home.unity",
@@ -538,19 +538,19 @@
         },
         {
           "path": "Demo/Scripts/StylizedWaterSurface.cs",
-          "hash": "88fefe8ce409a7ed077a508b1060e905b2500234"
+          "hash": "e249297e1036b670a239221c48cd85eccd3ca78e"
         },
         {
           "path": "Demo/Scripts/TimeOfDayLight.cs",
-          "hash": "53be3673cf76dbf525d8e080da67399ecd302268"
+          "hash": "22b066f0129cb04b123727dd347c39579a6f6e64"
         },
         {
           "path": "Demo/Scripts/UICharacterPaperDoll.cs",
-          "hash": "5b2fe4acc4918f239eaf040d2a8fc7500e399a43"
+          "hash": "f9c6698700cc22bb5e4d68959d690acafb68bc1f"
         },
         {
           "path": "Demo/Scripts/UnderwaterCameraEffect.cs",
-          "hash": "249b6be8207a7856d4c42ff53b71c5379f81b0e3"
+          "hash": "da4adc5b117853425766e06da3135a0be61c2bf7"
         },
         {
           "path": "Demo/Settings/DemoURP.asset",
@@ -574,7 +574,7 @@
         },
         {
           "path": "Demo/Shaders/DemoDayNightSkybox.shader",
-          "hash": "b07a329e575e1afd63fc43f57fa07f9072678557"
+          "hash": "68f8efa85cbb63ec689d3e186880f7a0c69ef843"
         },
         {
           "path": "Demo/Shaders/DemoStylizedWater.shader",
@@ -590,23 +590,27 @@
         },
         {
           "path": "Demo/Shaders/DemoWindFoliage.shader",
-          "hash": "cf323ddb09b922c5d4975a8793161ce483282635"
+          "hash": "d2dc3d615f730044c143bd99f8a3a27d0aa414e6"
+        },
+        {
+          "path": "Demo/Shaders/DemoWindFoliageGBuffer.hlsl",
+          "hash": "d43a184886a6d891ad71304f2ef637bc6ce4702a"
+        },
+        {
+          "path": "Demo/Shaders/DemoWindFoliageMotionVectors.hlsl",
+          "hash": "0048922e8c1407049a3fd9cd7daf362eaf415bd1"
         },
         {
           "path": "Demo/Shaders/DemoWindTerrainDetail.shader",
-          "hash": "44c90f660977fd052a76cf5e3e27f95ca8770a32"
-        },
-        {
-          "path": "Demo/Shaders/ProjectorAdditiveTint.shader",
-          "hash": "eef11281ca0b2ce539e3e9c4e74cf2d1ed4102f5"
+          "hash": "564a3012171cf94f250dce391a515e4418b529d2"
         },
         {
           "path": "Demo/Shaders/PropSignEmblem.shader",
-          "hash": "1f24f32ecd864dd777189de30bbbd0546d1b0120"
+          "hash": "6497403c785c3857321d31f691e11ff623490775"
         },
         {
           "path": "Demo/Shaders/PropTrimVertexColor.shader",
-          "hash": "f890c698450144cf4a90324a12d99015be5d09f4"
+          "hash": "8e44c4f16b2188c72b07ea5175117368c1864017"
         },
         {
           "path": "Demo/Terrain/IslandTerrain.asset",
@@ -618,7 +622,11 @@
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/BaseUrpSetting.cs",
-          "hash": "eec5cade1d64c2b5274af5ea585f3dd9878e2388"
+          "hash": "becd886fab1c5ff3954e48dc2eca49fec426c88d"
+        },
+        {
+          "path": "ThirdParty/GraphicSettings/Scripts/ShadowsSetting.cs",
+          "hash": "611a2f13e1b89e66ead86bbdb37f013e430e93e1"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpAntiAliasingSetting.cs",
@@ -626,7 +634,7 @@
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpPostProcessSetting.cs",
-          "hash": "b9b9d3ded32a81ea9a800cc39070559b1e7dd09b"
+          "hash": "5008bb46853e9b8ad0e6f8f5a6d68a962fa49b1a"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpResolutionScalingSetting.cs",
@@ -634,11 +642,11 @@
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpShadowCascadeSetting.cs",
-          "hash": "8828a5422619db5bbd43041652c678e983881006"
+          "hash": "fc1d8648eaf33f9c27a215d5a265f8967c4d4811"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpShadowDistanceSetting.cs",
-          "hash": "1192cb65873d28d735d9bd2acefcf3654217935c"
+          "hash": "14070759ebb9f6bd1f005eb6c194cd60b0457210"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpShadowResolutionSetting.cs",
@@ -964,7 +972,7 @@
         },
         {
           "path": "Demo/Editor/TerrainShaderRepair.cs",
-          "hash": "3ac3d7c3f162fa3fd47f08ce230c88e2469620b8"
+          "hash": "fb63a7a0bec57b465f3817080447736f95ba57f5"
         },
         {
           "path": "Demo/Materials/BaseColor.mat",
@@ -1220,11 +1228,11 @@
         },
         {
           "path": "Demo/Scenes/00Init.unity",
-          "hash": "d3b83fa1942b8d6eceaa9e933c740aedeb9520fd"
+          "hash": "b8334d92ec359fec093124d99bc6a678efe690ba"
         },
         {
           "path": "Demo/Scenes/01Home-Singleplayer.unity",
-          "hash": "fe44b91cdd340cf67c9a2d11b0a81b9fcafef59f"
+          "hash": "a5e803bf1ce1968325e5b09229784b6ed0c61e7f"
         },
         {
           "path": "Demo/Scenes/01Home.unity",
@@ -1240,7 +1248,7 @@
         },
         {
           "path": "Demo/Scripts/DayNightSky.cs",
-          "hash": "a2869559c38f40849e088bd52b0f9097ebcedeb7"
+          "hash": "14480cb32dec45291ff38d83d32bf4b615a1a909"
         },
         {
           "path": "Demo/Scripts/DayNightSkyCycle.cs",
@@ -1256,19 +1264,19 @@
         },
         {
           "path": "Demo/Scripts/StylizedWaterSurface.cs",
-          "hash": "8625b1393f14fb89155923821745a7fb485e6546"
+          "hash": "98d0a1caedd4445c2fb37d065f1cc13d06ff5be3"
         },
         {
           "path": "Demo/Scripts/TimeOfDayLight.cs",
-          "hash": "43d4a3ddbad53e7f6dc5faa28ac8086de5afdd5b"
+          "hash": "5609bbfbd96f88b2f2a2148f4ecc5dbdb81cf598"
         },
         {
           "path": "Demo/Scripts/UICharacterPaperDoll.cs",
-          "hash": "f4ee5693581750555d292432d3bdfb15fecce081"
+          "hash": "86f0d0c4a6a81e4fbd2123c05b6b5db9a93e3c7f"
         },
         {
           "path": "Demo/Scripts/UnderwaterCameraEffect.cs",
-          "hash": "4d148949e0ec0e7c84f5294f665f6534f5f968b7"
+          "hash": "6477de4337910e58b87423b6542807290cc40830"
         },
         {
           "path": "Demo/Settings/DemoDungeonVolumeProfile.asset",
@@ -1368,7 +1376,11 @@
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/HdrpGraphicRuntime.cs",
-          "hash": "99406cb14104c123d429118c37e16a98c8fb09a8"
+          "hash": "4cd6099e6c1fc8731a8f6cacf55583e15ce64ab3"
+        },
+        {
+          "path": "ThirdParty/GraphicSettings/Scripts/ShadowsSetting.cs",
+          "hash": "fca9b2ea3b8ff803a30dccd3bd31f836b2951742"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpAntiAliasingSetting.cs",
@@ -1376,7 +1388,7 @@
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpPostProcessSetting.cs",
-          "hash": "aa7605901e1c081e978eece74f603fd86c7bbacb"
+          "hash": "e5237b64345a867e4b7a037ffcda019f84bd3667"
         },
         {
           "path": "ThirdParty/GraphicSettings/Scripts/UrpResolutionScalingSetting.cs",
@@ -1406,8 +1418,9 @@
         "Demo/Settings/DemoURP_Low_Renderer.asset",
         "Demo/Settings/DemoURP_Renderer.asset",
         "Demo/Settings/DemoVolumeProfile.asset",
-        "Demo/Shaders/DemoWindTerrainDetail.shader",
-        "Demo/Shaders/ProjectorAdditiveTint.shader"
+        "Demo/Shaders/DemoWindFoliageGBuffer.hlsl",
+        "Demo/Shaders/DemoWindFoliageMotionVectors.hlsl",
+        "Demo/Shaders/DemoWindTerrainDetail.shader"
       ]
     }
   ]

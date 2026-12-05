@@ -135,7 +135,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "DB saves probe error: " + error + "; no probe");
                 return;
             }
-            if (!on || FindFirstObjectByType<ServerMeshDbSavesProbe>() != null)
+            if (!on || FindAnyObjectByType<ServerMeshDbSavesProbe>() != null)
                 return;
             GameObject go = new GameObject(ProbeObjectName);
             DontDestroyOnLoad(go);
@@ -176,7 +176,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private void TryInstall()
         {
-            DatabaseNetworkManager db = FindFirstObjectByType<DatabaseNetworkManager>();
+            DatabaseNetworkManager db = FindAnyObjectByType<DatabaseNetworkManager>();
             if (db == null || !db.IsServer || !TryGetKitHandler(db, out RequestDelegate<DbRequestMessage<UpdateCharacterReq>, CharacterResp> kit))
             {
                 if (Time.unscaledTime < _giveUpAt)

@@ -1,10 +1,12 @@
 ﻿using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public static class GuildInfoCacheManager
+    [AutoStaticsCleanup]
+    public static partial class GuildInfoCacheManager
     {
         public static float CACHE_EXPIRE_DURATION = 10f;
         private static readonly Dictionary<int, GuildListEntry> s_caches = new Dictionary<int, GuildListEntry>();

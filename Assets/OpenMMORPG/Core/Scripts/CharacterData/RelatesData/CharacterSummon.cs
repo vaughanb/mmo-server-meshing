@@ -1,9 +1,11 @@
 ﻿using LiteNetLib.Utils;
 using LiteNetLibManager;
 using Newtonsoft.Json;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public partial struct CharacterSummon
     {
         [JsonIgnore]

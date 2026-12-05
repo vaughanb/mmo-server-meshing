@@ -91,7 +91,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Feeder error: " + error + "; no puppets fed");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshPuppetFeeder>() != null)
+            if (FindAnyObjectByType<ServerMeshPuppetFeeder>() != null)
                 return;
             GameObject go = new GameObject(FeederObjectName);
             DontDestroyOnLoad(go);

@@ -197,8 +197,9 @@ namespace OpenMMORPG.KitUpdater
                 }
                 else
                 {
-                    string[] labels = _releases.Select((r, i) => r.tag + (i == 0 ? " (latest)" : "") + (r.prerelease ? " (pre-release)" : "") +
-                                                                 (r.tag == _installed.tag ? " (installed)" : "")).ToArray();
+                    string latest = LatestTag();
+                    string[] labels = _releases.Select(r => r.tag + (r.tag == latest ? " (latest)" : "") + (r.prerelease ? " (pre-release)" : "") +
+                                                            (r.tag == _installed.tag ? " (installed)" : "")).ToArray();
                     _release = EditorGUILayout.Popup(Mathf.Clamp(_release, 0, labels.Length - 1), labels, GUILayout.Width(220f));
                     if (GUILayout.Button("Compare", GUILayout.Width(90f)))
                         Compare(() => new GitHubKitSource(_releases[_release].tag));
@@ -220,8 +221,10 @@ namespace OpenMMORPG.KitUpdater
             {
                 EditorUtility.DisplayProgressBar("Update Open MMORPG", "Asking GitHub for releases", 0.5f);
                 _releases = GitHubKitSource.ListReleases();
-                string newer = KitUpdateCheck.NewerThan(_installed.version);
-                _release = Math.Max(0, _releases.FindIndex(r => r.tag == newer));
+                // Start on the update the background check announced, else the latest release, rather than on a
+                // pre-release that is still being checked.
+                string start = KitUpdateCheck.NewerThan(_installed.version) ?? LatestTag();
+                _release = Math.Max(0, _releases.FindIndex(r => r.tag == start));
             }
             catch (Exception ex)
             {
@@ -231,6 +234,12 @@ namespace OpenMMORPG.KitUpdater
             {
                 EditorUtility.ClearProgressBar();
             }
+        }
+
+        /// <summary>The newest release that is not a pre-release, the one GitHub shows as latest; null if there is none.</summary>
+        private string LatestTag()
+        {
+            return _releases.Where(r => !r.prerelease).Select(r => r.tag).FirstOrDefault();
         }
 
         private void Compare(Func<IKitSource> open)

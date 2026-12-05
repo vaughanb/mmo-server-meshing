@@ -47,7 +47,7 @@ namespace MultiplayerARPG.MMO
 
         private long _lastUserCountUpdateTime = 0;
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public ClusterServer ClusterServer { get; private set; }
         public IDatabaseClient DatabaseClient { get; set; }
         public ICentralServerDataManager DataManager { get; set; }
@@ -89,7 +89,7 @@ namespace MultiplayerARPG.MMO
             }
         }
 
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
         public CentralNetworkManager() : base()
         {
             Initialize();
@@ -106,7 +106,7 @@ namespace MultiplayerARPG.MMO
 
         protected virtual void Initialize()
         {
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (defaultChannelMaxConnections <= 0)
                 defaultChannelMaxConnections = 500;
             ClusterServer = new ClusterServer(this);
@@ -117,10 +117,11 @@ namespace MultiplayerARPG.MMO
         {
             base.Update();
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             if (IsServer)
             {
                 ClusterServer.Update();
+                ClusterServer.DisconnectUnregisteredPeers();
                 long currentTime = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 if (currentTime - _lastUserCountUpdateTime > updateUserCountInterval * 1000)
                 {
@@ -131,7 +132,7 @@ namespace MultiplayerARPG.MMO
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         protected async UniTaskVoid UpdateCountUsers()
         {
             // Update user count
@@ -163,7 +164,7 @@ namespace MultiplayerARPG.MMO
             this.InvokeInstanceDevExtMethods("Clean");
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override async void OnStartServer()
         {
             this.InvokeInstanceDevExtMethods("OnStartServer");
@@ -174,7 +175,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void OnStopServer()
         {
             Clean();

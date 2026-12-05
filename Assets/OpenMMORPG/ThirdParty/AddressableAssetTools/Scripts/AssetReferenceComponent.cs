@@ -14,6 +14,7 @@ namespace Insthync.AddressableAssetTools
     /// * At runtime it can load/instantiate the GameObject, then return the desired component.  API matches base class (LoadAssetAsync & InstantiateAsync).
     /// </summary>
     /// <typeparam name="TComponent"> The component type.</typeparam>
+    [System.Serializable]
     public class AssetReferenceComponent<TComponent> : AssetReference
         where TComponent : Component
     {

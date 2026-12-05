@@ -54,11 +54,11 @@ namespace Insthync.ManagedUpdating
                     _updates[i].ManagedUpdate();
                 }
                 catch
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 (System.Exception ex)
 #endif
                 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                     Debug.LogException(ex);
 #endif
                 }
@@ -78,11 +78,11 @@ namespace Insthync.ManagedUpdating
                     _lateUpdates[i].ManagedLateUpdate();
                 }
                 catch
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 (System.Exception ex)
 #endif
                 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                     Debug.LogException(ex);
 #endif
                 }
@@ -102,11 +102,11 @@ namespace Insthync.ManagedUpdating
                     _fixedUpdates[i].ManagedFixedUpdate();
                 }
                 catch
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 (System.Exception ex)
 #endif
                 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                     Debug.LogException(ex);
 #endif
                 }

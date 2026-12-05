@@ -10,6 +10,14 @@ namespace MultiplayerARPG.MMO
     public class UIMmoSceneHome : UIHistory
     {
         public UIMmoLogin uiLogin;
+        /// <summary>
+        /// Shown after leaving a central server: a failed connection, a disconnect, or Back from
+        /// the login screen. Set it when <see cref="UIHistory.firstUI"/> is a title screen rather
+        /// than the server list, so leaving a server goes back to the list. When it is empty,
+        /// leaving a server shows the first UI.
+        /// </summary>
+        [Tooltip("Shown after leaving a central server. Set it when the first UI is a title screen rather than the server list. Empty shows the first UI.")]
+        public UIBase uiServerList;
         public UnityEvent onValidateAccessTokenSuccess;
 
         private void OnEnable()
@@ -41,12 +49,19 @@ namespace MultiplayerARPG.MMO
         public void OnCentralServerDisconnected(DisconnectReason reason, SocketError socketError, UITextKeys message)
         {
             UISceneGlobal.Singleton.ShowDisconnectDialog(reason, socketError, message, "CentralClient");
-            ClearHistory();
+            BackToServerList();
         }
 
         public void OnCentralClientStopped()
         {
+            BackToServerList();
+        }
+
+        private void BackToServerList()
+        {
             ClearHistory();
+            if (uiServerList != null && uiServerList != firstUI)
+                Next(uiServerList);
         }
 
         public void OnClickLogout()

@@ -40,7 +40,7 @@ namespace MultiplayerARPG.MMO.Mesh
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoStart()
         {
-            if (FindFirstObjectByType<ServerMeshSyntheticAdopter>() != null)
+            if (FindAnyObjectByType<ServerMeshSyntheticAdopter>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] SyntheticAdopter");
             DontDestroyOnLoad(go);
@@ -80,14 +80,14 @@ namespace MultiplayerARPG.MMO.Mesh
             if (!ServerMeshSyntheticState.WanderArea(owned, mesh.OwnCell.frameOrigin, out Rect area))
                 return;
             int confined = 0;
-            foreach (SyntheticPlayerBrain brain in FindObjectsByType<SyntheticPlayerBrain>(FindObjectsSortMode.None))
+            foreach (SyntheticPlayerBrain brain in GenericUtils.FindObjects<SyntheticPlayerBrain>())
             {
                 if (brain == null || !TryIntersect(brain.Area, area, out Rect kept) || kept == brain.Area)
                     continue;
                 brain.ConfineTo(kept);
                 ++confined;
             }
-            ServerMeshLoadGenerator generator = FindFirstObjectByType<ServerMeshLoadGenerator>();
+            ServerMeshLoadGenerator generator = FindAnyObjectByType<ServerMeshLoadGenerator>();
             if (generator != null)
                 generator.ConfineTo(area);
             if (_walk != null && TryIntersect(_walk.Area, area, out Rect walkArea))
@@ -102,7 +102,7 @@ namespace MultiplayerARPG.MMO.Mesh
             state = null;
             if (character == null || !(BaseGameNetworkManager.Singleton is MeshMapNetworkManager mesh))
                 return false;
-            ServerMeshLoadGenerator generator = FindFirstObjectByType<ServerMeshLoadGenerator>();
+            ServerMeshLoadGenerator generator = FindAnyObjectByType<ServerMeshLoadGenerator>();
             string id = character.Id;
             bool adopted = !string.IsNullOrEmpty(id) && _adopted.ContainsKey(id);
             if (!adopted && (generator == null || !generator.Owns(character)))

@@ -46,7 +46,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Net stats error: " + error + "; no probe");
                 return;
             }
-            if (!on || FindFirstObjectByType<ServerMeshNetStats>() != null)
+            if (!on || FindAnyObjectByType<ServerMeshNetStats>() != null)
                 return;
             GameObject go = new GameObject(ProbeObjectName);
             DontDestroyOnLoad(go);

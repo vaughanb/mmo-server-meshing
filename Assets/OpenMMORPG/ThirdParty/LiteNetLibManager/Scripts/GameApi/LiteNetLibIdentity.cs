@@ -1,6 +1,7 @@
 ﻿using Cysharp.Text;
 using LiteNetLib.Utils;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
@@ -15,7 +16,8 @@ using UnityEditor.SceneManagement;
 namespace LiteNetLibManager
 {
     [DisallowMultipleComponent]
-    public sealed class LiteNetLibIdentity : MonoBehaviour
+    [AutoStaticsCleanup]
+    public sealed partial class LiteNetLibIdentity : MonoBehaviour
     {
         public const string TAG_NULL = "I?";
 
@@ -61,10 +63,14 @@ namespace LiteNetLibManager
         [SerializeField, Tooltip("If this is > 0, it will get instance from pooling system")]
         private int poolingSize = 0;
 #if UNITY_EDITOR || !UNITY_SERVER
+        // Only read when UNITY_SERVER is not defined. The editor keeps them while it targets a dedicated server too,
+        // so prefabs still save them, and there they are never read (CS0414).
+#pragma warning disable CS0414
         [SerializeField]
         private bool forceRenderingOffWhileHidding = true;
         [SerializeField]
         private bool muteAudioSourceWhileHidding = true;
+#pragma warning restore CS0414
 #endif
 
         public UnityEvent onGetInstance = new UnityEvent();
@@ -573,7 +579,11 @@ namespace LiteNetLibManager
                 return Manager.Assets.ContainsSceneObject(sceneObjectId);
             }
             // If this is not spawned while running in play mode, find objects in scene
+#if UNITY_6000_4_OR_NEWER
+            LiteNetLibIdentity[] netObjects = FindObjectsByType<LiteNetLibIdentity>(FindObjectsInactive.Include);
+#else
             LiteNetLibIdentity[] netObjects = FindObjectsByType<LiteNetLibIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#endif
             foreach (LiteNetLibIdentity netObject in netObjects)
             {
                 if (netObject.HashSceneObjectId == sceneObjectId && netObject != this)
@@ -694,7 +704,11 @@ namespace LiteNetLibManager
             if (HighestObjectId == 0)
             {
                 uint result = HighestObjectId;
+#if UNITY_6000_4_OR_NEWER
+                LiteNetLibIdentity[] netObjects = FindObjectsByType<LiteNetLibIdentity>(FindObjectsInactive.Include);
+#else
                 LiteNetLibIdentity[] netObjects = FindObjectsByType<LiteNetLibIdentity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#endif
                 foreach (LiteNetLibIdentity netObject in netObjects)
                 {
                     if (netObject.ObjectId > result)

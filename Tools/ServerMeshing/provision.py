@@ -45,7 +45,7 @@ from provision_rows import (BASE_HP, BASE_STAMINA, BOT, COMMON_BAG, DB_CONFIG, F
                            PLAYER_CLASS, PLAYER_ENTITY, QUEST_KILL, ROOT, SKILL_DEBUFF, SKILL_HEAL, TESTER, _i32,
                            character_row, character_tables, db_connect, delete_character, editor_is_playing,
                            Fixture, generate_hash_id, hashed_password, insert, Item, item_row, item_rows, new_id,
-                           party_row, Placement, ProvisionError, quest_row, skill_rows)
+                           party_row, password_matches, Placement, ProvisionError, quest_row, skill_rows)
 
 SCHEMA_SQL = os.path.join(ROOT, "Assets", "OpenMMORPG", "MMO", "SQLs", "mysql_main.sql")
 
@@ -136,7 +136,7 @@ def check(cur):
         if account is None:
             problems.append(f"no account {fixture.username}")
             continue
-        if account[1] != hashed_password(PASSWORD):
+        if not password_matches(account[1], PASSWORD):   # the kit re-hashes the rig's MD5 at the account's next login
             problems.append(f"{fixture.username}'s password is not {PASSWORD}")
         cur.execute("select id, characterName, dataId, entityId, currentMapName, level from characters where userId=%s", (account[0],))
         characters = cur.fetchall()

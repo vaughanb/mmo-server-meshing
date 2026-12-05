@@ -62,6 +62,30 @@ class HashTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(p.hashed_password(password), expected)
 
+    def test_password_matches_what_the_rig_writes_and_what_the_kit_rehashes_it_to(self):
+        import base64
+        import hashlib
+        salt = bytes(range(16))
+
+        def b64(data):
+            return base64.b64encode(data).decode("ascii")
+
+        def kit(password, rounds):
+            return hashlib.pbkdf2_hmac("sha512", password.encode("utf-8"), salt, rounds, 32)
+
+        md5 = p.hashed_password("abc")
+        self.assertTrue(p.password_matches(md5, "abc"))
+        self.assertTrue(p.password_matches(md5.upper(), "abc"))
+        self.assertFalse(p.password_matches(md5, "abd"))
+        current = "p3$1000$" + b64(salt) + "$" + b64(kit("abc", 1000))
+        self.assertTrue(p.password_matches(current, "abc"))
+        self.assertFalse(p.password_matches(current, "abd"))
+        self.assertTrue(p.password_matches("p2$" + b64(salt) + "$" + b64(kit("abc", 210000)), "abc"))
+        self.assertTrue(p.password_matches("p1$" + b64(salt) + "$" + b64(kit("abc", 100000)), "abc"))
+        for broken in ("", None, "p3$1000$" + b64(salt), "p3$x$" + b64(salt) + "$" + b64(kit("abc", 1000)),
+                       "p3$1000$!!$!!", "p3$1000$" + b64(b"short") + "$" + b64(kit("abc", 1000))):
+            self.assertFalse(p.password_matches(broken, "abc"), repr(broken))
+
 
 class RowTests(unittest.TestCase):
     def test_item_rows(self):

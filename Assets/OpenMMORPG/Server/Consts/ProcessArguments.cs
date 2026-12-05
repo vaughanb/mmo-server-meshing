@@ -13,6 +13,42 @@ namespace MultiplayerARPG.MMO
         public const string ARG_LOGIN_MAX_CONNECTIONS = "-" + CONFIG_LOGIN_MAX_CONNECTIONS;
         public const string CONFIG_MAX_CONCURRENT_REQUEST = "maxConcurrentRequest";
         public const string ARGG_MAX_CONCURRENT_REQUEST = "-" + CONFIG_MAX_CONCURRENT_REQUEST;
+        // Login server flood protection (0 turns a limit off)
+        public const string CONFIG_LOGIN_MAX_CONNECTIONS_PER_ADDRESS = "loginMaxConnectionsPerAddress";
+        public const string ARG_LOGIN_MAX_CONNECTIONS_PER_ADDRESS = "-" + CONFIG_LOGIN_MAX_CONNECTIONS_PER_ADDRESS;
+        public const string CONFIG_LOGIN_MAX_REQUESTS_PER_CONNECTION = "loginMaxRequestsPerConnection";
+        public const string ARG_LOGIN_MAX_REQUESTS_PER_CONNECTION = "-" + CONFIG_LOGIN_MAX_REQUESTS_PER_CONNECTION;
+        public const string CONFIG_LOGIN_REQUEST_WINDOW_SECONDS = "loginRequestWindowSeconds";
+        public const string ARG_LOGIN_REQUEST_WINDOW_SECONDS = "-" + CONFIG_LOGIN_REQUEST_WINDOW_SECONDS;
+        public const string CONFIG_LOGIN_MAX_ATTEMPTS_PER_ADDRESS = "loginMaxAttemptsPerAddress";
+        public const string ARG_LOGIN_MAX_ATTEMPTS_PER_ADDRESS = "-" + CONFIG_LOGIN_MAX_ATTEMPTS_PER_ADDRESS;
+        public const string CONFIG_LOGIN_ATTEMPT_WINDOW_SECONDS = "loginAttemptWindowSeconds";
+        public const string ARG_LOGIN_ATTEMPT_WINDOW_SECONDS = "-" + CONFIG_LOGIN_ATTEMPT_WINDOW_SECONDS;
+        public const string CONFIG_LOGIN_FAILURES_PER_ADDRESS = "loginFailuresPerAddress";
+        public const string ARG_LOGIN_FAILURES_PER_ADDRESS = "-" + CONFIG_LOGIN_FAILURES_PER_ADDRESS;
+        public const string CONFIG_LOGIN_FAILURES_PER_USERNAME = "loginFailuresPerUsername";
+        public const string ARG_LOGIN_FAILURES_PER_USERNAME = "-" + CONFIG_LOGIN_FAILURES_PER_USERNAME;
+        public const string CONFIG_LOGIN_FAILURE_WINDOW_SECONDS = "loginFailureWindowSeconds";
+        public const string ARG_LOGIN_FAILURE_WINDOW_SECONDS = "-" + CONFIG_LOGIN_FAILURE_WINDOW_SECONDS;
+        public const string CONFIG_LOGIN_BACKOFF_SECONDS = "loginBackoffSeconds";
+        public const string ARG_LOGIN_BACKOFF_SECONDS = "-" + CONFIG_LOGIN_BACKOFF_SECONDS;
+        public const string CONFIG_LOGIN_BACKOFF_MAX_SECONDS = "loginBackoffMaxSeconds";
+        public const string ARG_LOGIN_BACKOFF_MAX_SECONDS = "-" + CONFIG_LOGIN_BACKOFF_MAX_SECONDS;
+        public const string CONFIG_LOGIN_MAX_QUEUE = "loginMaxQueue";
+        public const string ARG_LOGIN_MAX_QUEUE = "-" + CONFIG_LOGIN_MAX_QUEUE;
+        public const string CONFIG_REGISTER_MAX_ATTEMPTS_PER_ADDRESS = "registerMaxAttemptsPerAddress";
+        public const string ARG_REGISTER_MAX_ATTEMPTS_PER_ADDRESS = "-" + CONFIG_REGISTER_MAX_ATTEMPTS_PER_ADDRESS;
+        public const string CONFIG_REGISTER_ATTEMPT_WINDOW_SECONDS = "registerAttemptWindowSeconds";
+        public const string ARG_REGISTER_ATTEMPT_WINDOW_SECONDS = "-" + CONFIG_REGISTER_ATTEMPT_WINDOW_SECONDS;
+        public const string CONFIG_REGISTER_MAX_ACCOUNTS_PER_ADDRESS = "registerMaxAccountsPerAddress";
+        public const string ARG_REGISTER_MAX_ACCOUNTS_PER_ADDRESS = "-" + CONFIG_REGISTER_MAX_ACCOUNTS_PER_ADDRESS;
+        public const string CONFIG_REGISTER_ACCOUNT_WINDOW_SECONDS = "registerAccountWindowSeconds";
+        public const string ARG_REGISTER_ACCOUNT_WINDOW_SECONDS = "-" + CONFIG_REGISTER_ACCOUNT_WINDOW_SECONDS;
+        public const string CONFIG_LOGIN_EXEMPT_LOOPBACK = "loginExemptLoopback";
+        public const string ARG_LOGIN_EXEMPT_LOOPBACK = "-" + CONFIG_LOGIN_EXEMPT_LOOPBACK;
+        // Characters one account may have. The .NET host reads it; a Unity server follows GameInstance's maxCharacterSaves
+        public const string CONFIG_MAX_CHARACTERS_PER_ACCOUNT = "maxCharactersPerAccount";
+        public const string ARG_MAX_CHARACTERS_PER_ACCOUNT = "-" + CONFIG_MAX_CHARACTERS_PER_ACCOUNT;
 
         //Channels
         public const string CONFIG_DEFAULT_CHANNEL_MAX_CONNECTIONS = "defaultChannelMaxConnections";
@@ -35,6 +71,9 @@ namespace MultiplayerARPG.MMO
         public const string ARG_WEB_SOCKET_CERT_PATH = "-" + CONFIG_WEB_SOCKET_CERT_PATH;
         public const string CONFIG_WEB_SOCKET_CERT_PASSWORD = "webSocketCertPassword";
         public const string ARG_WEB_SOCKET_CERT_PASSWORD = "-" + CONFIG_WEB_SOCKET_CERT_PASSWORD;
+        // The secret which every server of one deployment shares, see `ServerSecret`
+        public const string CONFIG_SERVER_SECRET = "serverSecret";
+        public const string ARG_SERVER_SECRET = "-" + CONFIG_SERVER_SECRET;
         // Cluster server
         public const string CONFIG_CLUSTER_PORT = "clusterPort";
         public const string ARG_CLUSTER_PORT = "-" + CONFIG_CLUSTER_PORT;
@@ -111,6 +150,11 @@ namespace MultiplayerARPG.MMO
         public const string ARG_DATABASE_ADDRESS = "-" + CONFIG_DATABASE_ADDRESS;
         public const string CONFIG_DATABASE_PORT = "databaseManagerPort";
         public const string ARG_DATABASE_PORT = "-" + CONFIG_DATABASE_PORT;
+        public const string CONFIG_PASSWORD_HASH_ITERATIONS = "passwordHashIterations";
+        public const string ARG_PASSWORD_HASH_ITERATIONS = "-" + CONFIG_PASSWORD_HASH_ITERATIONS;
+        // Seconds the database server keeps a character or player storage nobody uses, see `DatabaseNetworkManager.CacheIdleSeconds`
+        public const string CONFIG_CACHE_IDLE_SECONDS = "cacheIdleSeconds";
+        public const string ARG_CACHE_IDLE_SECONDS = "-" + CONFIG_CACHE_IDLE_SECONDS;
         // Start servers
         public const string CONFIG_START_LOGIN_SERVER = "startLoginServer";
         public const string ARG_START_LOGIN_SERVER = "-" + CONFIG_START_LOGIN_SERVER;

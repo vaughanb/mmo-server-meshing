@@ -56,6 +56,22 @@ namespace MultiplayerARPG.MMO.Mesh
             _dealingItems = new DealingCharacterItems();
         }
 
+        /// <summary>
+        /// The kit's mark of who asked (kit 1.4.0: the trader who asked must not be able to accept its own request and
+        /// so open a trade on someone who never agreed). The mark is protected in the kit, and these methods declare
+        /// the kit's RPCs again, so they keep it themselves; the cell's handlers of a request and an accept from across
+        /// a line set and read it through here.
+        /// </summary>
+        internal bool AskedForThisTrade => _isDealingRequestSender;
+
+        internal static void MarkRequest(BasePlayerCharacterEntity asker, BasePlayerCharacterEntity asked)
+        {
+            if (asker != null && asker.DealingComponent is MeshPlayerCharacterDealingComponent a)
+                a._isDealingRequestSender = true;
+            if (asked != null && asked.DealingComponent is MeshPlayerCharacterDealingComponent b)
+                b._isDealingRequestSender = false;
+        }
+
         private void Refuse(string why, UITextKeys message)
         {
 #if UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES
@@ -104,6 +120,15 @@ namespace MultiplayerARPG.MMO.Mesh
                 Refuse($"no player object {objectId}", UITextKeys.UI_ERROR_CHARACTER_NOT_FOUND);
                 return;
             }
+            if (target == Entity)
+                return;
+            if (DealingCharacter != null || DealingState != DealingState.None)
+            {
+                // Kit 1.4.0: a trader with a request or a trade of its own asks nobody else, or the first partner is left
+                // paired with a trader who has moved on.
+                Refuse("it has a request or a trade of its own", UITextKeys.UI_ERROR_CHARACTER_IS_DEALING);
+                return;
+            }
             if (target.DealingComponent.DealingCharacter != null)
             {
                 Refuse($"{target.CharacterName} (object {target.ObjectId}, conn {target.ConnectionId}) is already dealing with {target.DealingComponent.DealingCharacter.CharacterName} (object {target.DealingComponent.DealingCharacter.ObjectId}, state {target.DealingComponent.DealingState}, set {Time.unscaledTime - target.DealingComponent.DealingRequestTime:0.0} s ago)", UITextKeys.UI_ERROR_CHARACTER_IS_DEALING);
@@ -116,6 +141,7 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             DealingCharacter = target;
             target.DealingComponent.DealingCharacter = Entity;
+            MarkRequest(Entity, target);
             if (MeshIdentity.IsGhostEntity(target) && Mesh != null)
             {
                 Mesh.ForwardGhostAction(target, GhostActionKind.DealRequest, Entity.GetInfo(), null);
@@ -131,8 +157,9 @@ namespace MultiplayerARPG.MMO.Mesh
         {
 #if UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES
             BasePlayerCharacterEntity other = DealingCharacter;
-            if (other == null)
+            if (!MeshDealing.MayAccept(other != null, _isDealingRequestSender, DealingState))
             {
+                // Kit 1.4.0: only the trader who was asked accepts, and only while no trade is open.
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CANNOT_ACCEPT_DEALING_REQUEST);
                 StopDealing();
                 return;

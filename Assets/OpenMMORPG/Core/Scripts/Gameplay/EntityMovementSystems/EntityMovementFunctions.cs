@@ -2,10 +2,12 @@
 using LiteNetLibManager;
 using System.Buffers;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class EntityMovementFunctions
     {
         internal const int FIND_GROUND_HIT_ARRAY_LENGTH = 16;

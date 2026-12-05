@@ -56,6 +56,7 @@ import regress_vend
 import rigauto
 import riglinks
 import rigprocs
+import rigsecret
 import rigtools
 from provision import ITEM_BOW, ITEM_YIELD, db_connect
 
@@ -156,6 +157,12 @@ ENV_KEYS = ["MESH_NO_MONSTER_HANDOFF", "MESH_FAULT_DIE_ON_NOTICE", "MESH_GHOST_L
             # Slice 7 (regress_links): maps that link on demand, every link server's capacity, an on-demand link's idle time
             "MESH_LINKS", "MESH_LINK_CAP", "MESH_LINK_IDLE"]
 EXTRA_ENV = {}   # --env KEY=VALUE from the command line, applied to every Play request of the run
+# What every Play gets from the rig itself, whatever the scenario (kit 1.5.1): the servers' shared secret (rigsecret;
+# the editor takes it through ServerMeshEditorRole, a build and the other machine's cells from their environment),
+# and the login's per-address limits off, which the other machine's bots would run into (this machine's are loopback,
+# which the kit exempts). Not in ENV_KEYS: they are not a scenario's to choose.
+LOGIN_LIMITS_KEY = "MESH_LOGIN_PER_ADDRESS_LIMITS"
+RIG_KEYS = [rigsecret.ENV, LOGIN_LIMITS_KEY]
 # Slice 5: the per-scenario topology. `editor`: the editor hosts central, login, database manager and spawner (every
 # scenario so far); `split`: the central (+ login + database manager) and the spawner are build processes started by
 # regress_procs with cwd = the project root, and the editor's Play is a client only. --topology forces one for the run.
@@ -370,13 +377,15 @@ def request_play(mode, walk_x, walk_z, pet=False, mount=False, env=None, enabled
     if line_x is not None:
         lines.append(f"lineX={line_x:g}")
     env = dict(EXTRA_ENV, **(env or {}))
+    env.setdefault(rigsecret.ENV, rigsecret.value(ROOT))
+    env.setdefault(LOGIN_LIMITS_KEY, "0")
     if topology_of(_current_scenario) == "split":
         # Slice 5: the servers are build processes (started now, after the database rows were written and before the
         # Play); the editor's Play hosts none of them.
         env["MESH_EDITOR_SERVERS"] = "0"
         regress_procs.start_cluster(sys.modules[__name__], _current_scenario, env)
     _play_env = env
-    for key in ENV_KEYS:
+    for key in ENV_KEYS + RIG_KEYS:
         lines.append(f"env.{key}={env.get(key, '')}")   # every key set explicitly: an empty value clears it
     mark = {}
     if REMOTE_CELLS:

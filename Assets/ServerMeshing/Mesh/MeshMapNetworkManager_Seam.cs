@@ -454,7 +454,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 if (behaviour == null) continue;
                 string key = behaviour is AudioListener ? behaviour.name + "#listener" : behaviour.name;
                 if (behaviour is UnityEngine.EventSystems.EventSystem)
-                    behaviour.enabled = FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null; // one event system at a time
+                    behaviour.enabled = FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null; // one event system at a time
                 else
                     behaviour.enabled = cameraStates.TryGetValue(key, out bool wasEnabled) && wasEnabled;
             }

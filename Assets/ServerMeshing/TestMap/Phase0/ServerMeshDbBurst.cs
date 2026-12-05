@@ -66,7 +66,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "DB burst error: " + error + "; no burst");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshDbBurst>() != null)
+            if (FindAnyObjectByType<ServerMeshDbBurst>() != null)
                 return;
             GameObject go = new GameObject(BurstObjectName);
             DontDestroyOnLoad(go);

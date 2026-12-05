@@ -105,6 +105,88 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
         }
 
         [Test]
+        public void MayAccept_OnlyTheTraderWhoWasAsked_WithNoTradeOpen()
+        {
+            Assert.That(MeshDealing.MayAccept(hasPartner: true, askedForIt: false, DealingState.None), Is.True);
+            Assert.That(MeshDealing.MayAccept(hasPartner: true, askedForIt: true, DealingState.None), Is.False, "the trader who asked cannot accept its own request");
+            Assert.That(MeshDealing.MayAccept(hasPartner: false, askedForIt: false, DealingState.None), Is.False, "no request");
+            Assert.That(MeshDealing.MayAccept(hasPartner: true, askedForIt: false, DealingState.Dealing), Is.False, "a trade is open");
+            Assert.That(MeshDealing.MayAccept(hasPartner: true, askedForIt: false, DealingState.LockDealing), Is.False);
+        }
+
+        [Test]
+        public void AnAcceptFromAcrossALine_AnswersOnlyTheRequestThisTraderSentToTheAccepter()
+        {
+            Assert.That(MeshDealing.AcceptAnswersRequest(askedForIt: true, DealingState.None, askedTheAccepter: true), Is.True);
+            Assert.That(MeshDealing.AcceptAnswersRequest(askedForIt: false, DealingState.None, askedTheAccepter: true), Is.False, "this trader was the one asked, or asked nobody");
+            Assert.That(MeshDealing.AcceptAnswersRequest(askedForIt: true, DealingState.None, askedTheAccepter: false), Is.False, "it asked someone else");
+            Assert.That(MeshDealing.AcceptAnswersRequest(askedForIt: true, DealingState.Dealing, askedTheAccepter: true), Is.False, "a trade is already open");
+        }
+
+        [Test]
+        public void MayAcceptADuel_OnlyTheDuelistWhoWasAsked()
+        {
+            Assert.That(MeshDueling.MayAccept(hasPartner: true, askedForIt: false), Is.True);
+            Assert.That(MeshDueling.MayAccept(hasPartner: true, askedForIt: true), Is.False, "the duelist who asked cannot accept its own request");
+            Assert.That(MeshDueling.MayAccept(hasPartner: false, askedForIt: false), Is.False, "no request");
+        }
+
+        [Test]
+        public void ADuelAcceptFromAcrossALine_AnswersOnlyTheRequestThisDuelistSentToTheAccepter()
+        {
+            Assert.That(MeshDueling.AcceptAnswersRequest(askedForIt: true, startingOrStarted: false, askedTheAccepter: true), Is.True);
+            Assert.That(MeshDueling.AcceptAnswersRequest(askedForIt: false, startingOrStarted: false, askedTheAccepter: true), Is.False);
+            Assert.That(MeshDueling.AcceptAnswersRequest(askedForIt: true, startingOrStarted: true, askedTheAccepter: true), Is.False, "a duel is counting down or running");
+            Assert.That(MeshDueling.AcceptAnswersRequest(askedForIt: true, startingOrStarted: false, askedTheAccepter: false), Is.False, "it asked someone else");
+        }
+
+        private static VendingItem Listed(CharacterItem inBag, int amount, int price)
+        {
+            CharacterItem listed = inBag.Clone();
+            listed.amount = amount;
+            return new VendingItem { item = listed, price = price };
+        }
+
+        [Test]
+        public void TakeListed_TakesExactlyTheListedAmount()
+        {
+            CharacterItem ore = _trader.NonEquipItems[_trader.IndexOfNonEquipItem(_ore.DataId)];
+            VendingItem entry = Listed(ore, 4, 25);
+
+            UITextKeys refused = MeshVending.TakeListed(_trader, entry, ore.id, 25, out CharacterItem sold);
+
+            Assert.That(refused, Is.EqualTo(UITextKeys.NONE));
+            Assert.That(sold.amount, Is.EqualTo(4));
+            Assert.That(TestInventory.Count(_trader, _ore), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void TakeListed_AStackListedTwice_SellsItsSecondEntryWholeOrNotAtAll()
+        {
+            // 10 ore listed as 7 and 7: the second sale found 3 left, took those and still gave the buyer 7.
+            CharacterItem ore = _trader.NonEquipItems[_trader.IndexOfNonEquipItem(_ore.DataId)];
+            VendingItem first = Listed(ore, 7, 25), second = Listed(ore, 7, 25);
+
+            Assert.That(MeshVending.TakeListed(_trader, first, ore.id, 25, out _), Is.EqualTo(UITextKeys.NONE));
+            UITextKeys refused = MeshVending.TakeListed(_trader, second, ore.id, 25, out CharacterItem sold);
+
+            Assert.That(refused, Is.EqualTo(UITextKeys.UI_ERROR_NOT_ENOUGH_ITEMS));
+            Assert.That(sold.IsEmptySlot(), Is.True, "nothing is sold");
+            Assert.That(TestInventory.Count(_trader, _ore), Is.EqualTo(3), "and what is left stays in the bag");
+        }
+
+        [Test]
+        public void TakeListed_RefusesAPriceBelowZero_AndAnEntryTheBuyerDidNotSee()
+        {
+            CharacterItem ore = _trader.NonEquipItems[_trader.IndexOfNonEquipItem(_ore.DataId)];
+
+            Assert.That(MeshVending.TakeListed(_trader, Listed(ore, 4, -500), ore.id, -500, out _), Is.EqualTo(UITextKeys.UI_ERROR_INVALID_ITEM_DATA), "a sale never pays the buyer");
+            Assert.That(MeshVending.TakeListed(_trader, Listed(ore, 4, 25), ore.id, 20, out _), Is.EqualTo(UITextKeys.UI_ERROR_INVALID_ITEM_DATA), "another price");
+            Assert.That(MeshVending.TakeListed(_trader, Listed(ore, 4, 25), "another-item", 25, out _), Is.EqualTo(UITextKeys.UI_ERROR_INVALID_ITEM_DATA), "another item");
+            Assert.That(TestInventory.Count(_trader, _ore), Is.EqualTo(10), "the bag is as it was");
+        }
+
+        [Test]
         public void WillOverwhelm_IsFalseForNothing()
         {
             Assert.That(MeshDealing.WillOverwhelm(_trader, new List<CharacterItem>()), Is.False);

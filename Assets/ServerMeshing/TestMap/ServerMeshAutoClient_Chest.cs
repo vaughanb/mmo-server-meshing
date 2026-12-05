@@ -80,6 +80,8 @@ namespace MultiplayerARPG.MMO.Mesh
                     yield return null;
                 puppetOpened = _storageOpenSeen;
             }
+            // Read now: the puppet is this client's object for the chest, gone once the chest is destroyed in step 8.
+            bool puppetRefused = puppet != null && !puppetOpened;
             Log($"chest: open through the puppet at {CurrentMapEndpoint()} -> {(puppet == null ? "no puppet here" : puppetOpened ? "OPENED" : "refused")}");
 
             // 6. Back to its cell, reopen and count.
@@ -121,12 +123,12 @@ namespace MultiplayerARPG.MMO.Mesh
                 yield return null;
             bool removed = FindBuildingById(chestId) == null;
 
-            Passed = held && stillHeld && heldMoves == 3 && _movesFailed == 0 && hopAfterClose && puppet != null && !puppetOpened
+            Passed = held && stillHeld && heldMoves == 3 && _movesFailed == 0 && hopAfterClose && puppetRefused
                 && storageAfter == _expectedStorage && closedAway && bag + storageAfter == BuildTreeScrolls;
             Finished = true;
             Log(string.Format(CultureInfo.InvariantCulture,
                 "RESULT chest: held={0} heldMoves={1}/3 movesOk={2} movesFailed={3} hopAfterClose={4} puppetRefused={5} storage={6}/{7} bag={8} total={9} closedOutOfReach={10} removed={11} -> {12}",
-                held && stillHeld, heldMoves, _movesOk, _movesFailed, hopAfterClose, puppet != null && !puppetOpened, storageAfter, _expectedStorage, bag,
+                held && stillHeld, heldMoves, _movesOk, _movesFailed, hopAfterClose, puppetRefused, storageAfter, _expectedStorage, bag,
                 bag + storageAfter, closedAway, removed, Passed ? "PASS" : "FAIL"));
         }
     }

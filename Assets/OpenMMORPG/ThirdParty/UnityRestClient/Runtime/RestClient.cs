@@ -5,12 +5,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace Insthync.UnityRestClient
 {
-    public class RestClient : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class RestClient : MonoBehaviour
     {
         public static bool DoNotCountNextRequest { get; set; }
         public static int PostLoadCount { get; private set; }
@@ -38,12 +40,14 @@ namespace Insthync.UnityRestClient
             public string Prefix { get; set; }
         }
 
+        [NoAutoStaticsCleanup]
         public static readonly AuthHeaderSettings BearerAuthHeaderSettings = new AuthHeaderSettings()
         {
             Header = "Authorization",
             Prefix = "Bearer ",
         };
 
+        [NoAutoStaticsCleanup]
         public static readonly AuthHeaderSettings ApiKeyAuthHeaderSettings = new AuthHeaderSettings()
         {
             Header = "x-api-key",

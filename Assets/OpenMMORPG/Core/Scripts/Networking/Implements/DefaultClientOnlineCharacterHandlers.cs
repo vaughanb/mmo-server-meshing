@@ -2,10 +2,12 @@
 using LiteNetLib.Utils;
 using LiteNetLibManager;
 using System.Collections.Concurrent;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class DefaultClientOnlineCharacterHandlers : MonoBehaviour, IClientOnlineCharacterHandlers
     {
         public static readonly ConcurrentDictionary<string, float> OnlineRequestTimes = new ConcurrentDictionary<string, float>();

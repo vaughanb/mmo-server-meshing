@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LiteNetLibManager
 {
+    [NoAutoStaticsCleanup]
     public static class TypeNameUtils
     {
         private const char DefaultNestedTypeDelimiter = '+';

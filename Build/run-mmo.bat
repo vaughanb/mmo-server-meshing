@@ -51,6 +51,19 @@ if not exist "%SERVER_EXE%" (
   exit /b 1
 )
 
+REM Kit 1.5.1: a build starts no server without the deployment's shared secret (16+
+REM characters, the same for every server). The kit reads the serverSecret variable;
+REM when it is not set, the test rig's own is taken from its file.
+set "RIG_SECRET_FILE=%~dp0..\UserSettings\ServerMesh.RigSecret"
+if not defined serverSecret if exist "%RIG_SECRET_FILE%" set /p serverSecret=<"%RIG_SECRET_FILE%"
+if not defined serverSecret (
+  echo.
+  echo [!] No serverSecret in the environment, and no %RIG_SECRET_FILE%.
+  echo     The servers will not start unless Config\serverConfig.json in the build folder has one.
+  echo     Set it first, for example:  set serverSecret=^<32 or more random characters^>
+  echo.
+)
+
 :menu
 echo.
 echo ============================ MMO launcher ============================

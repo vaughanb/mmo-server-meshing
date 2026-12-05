@@ -20,7 +20,8 @@ namespace OpenMMORPG.Demo.Tests
         private static string ClientProfilePath => DemoTestPaths.Root + "/Build Profiles/Demo Client.asset";
 
         // The kit ships the scene list in the Demo Client build profile, not in the project's build settings,
-        // which belong to the user's project (and are empty in a clean one).
+        // which belong to the user's project (a new one lists only its template's sample scene). DemoSceneList
+        // copies the profile's scenes into the list Play uses.
         [Test]
         public void SingleplayerScenesAreEnabledInTheDemoClientProfile()
         {
@@ -65,7 +66,7 @@ namespace OpenMMORPG.Demo.Tests
         }
 
         [Test]
-        public void HomeSingleplayerSceneOpensStraightIntoCharacterList()
+        public void HomeSingleplayerSceneHasSingleplayerCharacterScreens()
         {
             Scene alreadyLoaded = SceneManager.GetSceneByPath(HomeSingleplayerPath);
             bool wasLoaded = alreadyLoaded.isLoaded;
@@ -86,7 +87,7 @@ namespace OpenMMORPG.Demo.Tests
                 Assert.That(charList, Is.Not.InstanceOf<UIMmoCharacterList>(), "01Home-Singleplayer must use singleplayer UICharacterList.");
                 Assert.That(charCreate, Is.Not.Null, "01Home-Singleplayer must have a UICharacterCreate.");
                 Assert.That(charCreate, Is.Not.InstanceOf<UIMmoCharacterCreate>(), "01Home-Singleplayer must use singleplayer UICharacterCreate.");
-                Assert.That(sceneHome.firstUI, Is.EqualTo(charList), "UISceneHome.firstUI must be UICharacterList.");
+                // The scene opens on the title screen; DemoTitleScreenTests covers it and its Play button.
                 Assert.That(sceneHome.uiCharacterList, Is.EqualTo(charList), "UISceneHome.uiCharacterList must be UICharacterList.");
                 Assert.That(charList.characterModelContainer, Is.Not.Null, "UICharacterList.characterModelContainer must be wired.");
                 Assert.That(charCreate.characterModelContainer, Is.Not.Null, "UICharacterCreate.characterModelContainer must be wired.");

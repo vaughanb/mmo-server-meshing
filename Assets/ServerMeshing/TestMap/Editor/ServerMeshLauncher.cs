@@ -9,6 +9,39 @@ using Debug = UnityEngine.Debug;
 namespace MultiplayerARPG.MMO.Mesh.Editor
 {
     /// <summary>
+    /// The rig's server secret for processes started from the editor (kit 1.5.1: a build starts no server without the
+    /// deployment's `serverSecret`). The same rule as Tools/ServerMeshing/rigsecret.py, and the same file: the
+    /// environment's when the kit would take it, else UserSettings/ServerMesh.RigSecret, made on first use. A test
+    /// rig's secret, kept in a plain git-ignored file; not for a deployment.
+    /// </summary>
+    internal static class ServerMeshRigSecret
+    {
+        public const string Env = ServerMeshEditorRole.EnvSecret;
+        public static string FilePath => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "UserSettings", "ServerMesh.RigSecret"));
+
+        public static string Value()
+        {
+            string fromEnv = Environment.GetEnvironmentVariable(Env);
+            if (ServerMeshEditorRole.UsableSecret(fromEnv))
+                return fromEnv.Trim();
+            string path = FilePath;
+            if (File.Exists(path))
+            {
+                string stored = File.ReadAllText(path);
+                if (ServerMeshEditorRole.UsableSecret(stored))
+                    return stored.Trim();
+            }
+            byte[] bytes = new byte[32];
+            using (var random = System.Security.Cryptography.RandomNumberGenerator.Create())
+                random.GetBytes(bytes);
+            string made = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, made + Environment.NewLine);
+            return made;
+        }
+    }
+
+    /// <summary>
     /// Editor window to launch the full 9-zone server mesh cluster for testing.
     /// Starts a central server, database server, and 9 map server instances.
     /// </summary>
@@ -269,6 +302,8 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
                 CreateNoWindow = batchMode,
                 WorkingDirectory = Path.GetDirectoryName(executablePath) ?? ""
             };
+            // Kit 1.5.1: in the environment, where the kit reads it and a command line does not show it
+            startInfo.EnvironmentVariables[ServerMeshRigSecret.Env] = ServerMeshRigSecret.Value();
 
             try
             {
@@ -384,6 +419,12 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
 
             lines.Add("@echo off");
             lines.Add("REM === Server Mesh Test Cluster Launch Script ===");
+            lines.Add("");
+            // Kit 1.5.1: every server needs the deployment's shared secret in its environment. The script reads the
+            // rig's from its file rather than carrying it (a clipboard and a pasted script travel).
+            ServerMeshRigSecret.Value();
+            lines.Add("REM Every server needs the same serverSecret (16+ characters) in its environment");
+            lines.Add($"if not defined {ServerMeshRigSecret.Env} set /p {ServerMeshRigSecret.Env}=<\"{ServerMeshRigSecret.FilePath}\"");
             lines.Add("");
 
             // Central + Login + DB

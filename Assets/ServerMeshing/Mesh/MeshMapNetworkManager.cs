@@ -471,7 +471,7 @@ namespace MultiplayerARPG.MMO.Mesh
         private static T[] SceneEntities<T>(List<GameObject> roots) where T : Component
         {
             if (roots == null)
-                return FindObjectsByType<T>(FindObjectsSortMode.InstanceID);
+                return GenericUtils.FindObjects<T>(); // what is found is registered by its own id: the order does not matter
             List<T> found = new List<T>();
             for (int i = 0; i < roots.Count; ++i)
                 if (roots[i] != null)
@@ -1082,6 +1082,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 GhostingUpdate();
                 LoadTick();
                 ForwardTimingTick();
+                GuildStorageForgetTick();
             }
             else
             {

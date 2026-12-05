@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
-    public static class CacheAnimationsManager
+    [AutoStaticsCleanup]
+    public static partial class CacheAnimationsManager
     {
         private static readonly Dictionary<int, ICacheAnimations> CacheAnims = new Dictionary<int, ICacheAnimations>();
 

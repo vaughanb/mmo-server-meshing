@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MultiplayerARPG
 {
-    public class CameraRotationSpeedScaleSetting : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class CameraRotationSpeedScaleSetting : MonoBehaviour
     {
         public Slider slider;
         public TextWrapper textScaleValue;

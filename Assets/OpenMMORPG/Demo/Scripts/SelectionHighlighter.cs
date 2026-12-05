@@ -1,4 +1,5 @@
 using Insthync.ManagedUpdating;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -22,8 +23,10 @@ namespace MultiplayerARPG
     /// The controller only accepts an activatable inside its activate distance, so "is the
     /// selection" already means "is close enough to use", which is what the light should say.
     /// </summary>
-    public static class SelectionHighlighter
+    [AutoStaticsCleanup]
+    public static partial class SelectionHighlighter
     {
+        [NoAutoStaticsCleanup]
         private static readonly Ticker s_ticker = new Ticker();
         private static int s_members;
         private static bool s_registered;

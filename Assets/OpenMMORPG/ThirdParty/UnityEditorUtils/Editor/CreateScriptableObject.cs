@@ -4,20 +4,36 @@
 using System;
 using System.Reflection;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.ProjectWindowCallback;
 using UnityEngine;
 
 namespace Insthync.UnityEditorUtils.Editor
 {
+#if UNITY_6000_4_OR_NEWER
+    class EndNameEdit : AssetCreationEndAction
+    {
+        public override void Action(EntityId entityId, string pathName, string resourceFile)
+        {
+            AssetDatabase.CreateAsset(EditorUtility.EntityIdToObject(entityId), AssetDatabase.GenerateUniqueAssetPath(pathName));
+        }
+    }
+#else
     class EndNameEdit : EndNameEditAction
     {
         public override void Action(int instanceId, string pathName, string resourceFile)
         {
+#if UNITY_6000_3_OR_NEWER
             AssetDatabase.CreateAsset(EditorUtility.EntityIdToObject(instanceId), AssetDatabase.GenerateUniqueAssetPath(pathName));
+#else
+            AssetDatabase.CreateAsset(EditorUtility.InstanceIDToObject(instanceId), AssetDatabase.GenerateUniqueAssetPath(pathName));
+#endif
         }
     }
+#endif
 
+    [NoAutoStaticsCleanup]
     public class CreateScriptableObject : EditorWindow
     {
         public static readonly HashSet<string> assemblyNames = new HashSet<string>() { "Assembly-CSharp" };
@@ -56,7 +72,11 @@ namespace Insthync.UnityEditorUtils.Editor
                     {
                         // create the asset, select it, allow renaming, close
                         ScriptableObject asset = CreateInstance(type);
+#if UNITY_6000_4_OR_NEWER
+                        ProjectWindowUtil.StartNameEditingIfProjectWindowExists(asset.GetEntityId(), CreateInstance<EndNameEdit>(), type.FullName + ".asset", AssetPreview.GetMiniThumbnail(asset), null);
+#else
                         ProjectWindowUtil.StartNameEditingIfProjectWindowExists(asset.GetInstanceID(), CreateInstance<EndNameEdit>(), type.FullName + ".asset", AssetPreview.GetMiniThumbnail(asset), null);
+#endif
                         Close();
                     }
                 }

@@ -1,7 +1,9 @@
-﻿using UnityEditor;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEditor;
 using UnityEngine;
 
 namespace XNodeEditor {
+    [NoAutoStaticsCleanup]
     public static class NodeEditorResources {
         // Textures
         public static Texture2D dot { get { return _dot != null ? _dot : _dot = Resources.Load<Texture2D>("xnode_dot"); } }

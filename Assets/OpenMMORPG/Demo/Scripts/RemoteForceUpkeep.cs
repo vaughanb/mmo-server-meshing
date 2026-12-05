@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -37,6 +38,7 @@ namespace MultiplayerARPG
     /// it on a pure client once the dash handler there has been quieted.
     /// The demo puts it on every player from <c>DemoEntitySetting</c>.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class RemoteForceUpkeep : MonoBehaviour
     {
         private const string ForceListField = "_movementForceAppliers";

@@ -55,7 +55,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         /// <summary>
         /// The kit's MapNetworkManager.LoadPlayerCharacterEntityRelatesData for a handoff arrival, with the retry
-        /// described at the top of this file. Kept in step with the kit (OpenMMORPG develop d077c5f).
+        /// described at the top of this file. Kept in step with the kit (OpenMMORPG v1.6.8, the tail after the storage load included).
         /// </summary>
         private async UniTask LoadArrivalRelatesData(long connectionId, BasePlayerCharacterEntity playerCharacterEntity, string userId, string accessToken)
         {
@@ -119,6 +119,10 @@ namespace MultiplayerARPG.MMO.Mesh
             // Load storage
             StorageId storageId = new StorageId(StorageType.Player, userId);
             await LoadStorageRoutine(storageId);
+            // The kit's tail: the player left (or was handed on) while it was loading, after their storage was forgotten,
+            // and nothing else would forget it. Not while the user is registered here, on this connection or another.
+            if (!ServerUserHandlers.TryGetConnectionIdByUserId(userId, out _))
+                _storageWrapper?.ForgetPlayerStorage(userId);
             MarkArrivalLoaded(playerCharacterEntity); // DESIGN 1.37: a storage it had open on the origin reopens now
         }
 

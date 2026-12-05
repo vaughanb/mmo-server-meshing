@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,6 +18,11 @@ namespace OpenMMORPG.Setup
     /// <c>Tools/Install/Pipelines</c> (see <c>Tools~/pipeline_packs.py</c>). This class reads the manifest beside them, works
     /// out which version the project holds by hashing the files, and installs the other when asked.
     ///
+    /// Which version is there rests on the files Unity never rewrites: scripts, shaders and textures, plus the absence of the
+    /// other version's own files. Unity's own serialized assets (materials, pipeline settings, scenes, prefabs) are compared
+    /// too, but a difference there does not make the content another version. A newer Unity upgrades them to its own format
+    /// when it imports them: Unity 6.7 and 7 rewrite every URP material this way. Users edit them too.
+    ///
     /// An install does four things, in this order: any file about to be overwritten or removed that the user has changed from
     /// both stock versions is copied to <c>OpenMMORPG_PipelineBackups</c> beside Assets; the archive is imported without
     /// prompts; the files the new version does not want (the other pipeline's shaders, pipeline assets and scripts) are
@@ -27,6 +33,7 @@ namespace OpenMMORPG.Setup
     /// pipeline, both or neither.
     /// </summary>
     [InitializeOnLoad]
+    [NoAutoStaticsCleanup]
     public static class PipelineInstaller
     {
         public const string MenuPath = "Tools/Open MMORPG/Install/Render Pipeline Content...";
@@ -56,9 +63,20 @@ namespace OpenMMORPG.Setup
             public int matching;
             public readonly List<string> missing = new List<string>();
             public readonly List<string> different = new List<string>();
+            /// <summary>
+            /// The files in <see cref="different"/> that are Unity's own serialized assets. Unity rewrites these when it upgrades
+            /// them, so they differ on a newer Unity without anything being wrong.
+            /// </summary>
+            public readonly List<string> differentAssets = new List<string>();
             /// <summary>Files that belong to the other pipeline and are still there.</summary>
             public readonly List<string> removalsPresent = new List<string>();
+            /// <summary>Every file exactly as shipped, and none of the other pipeline's.</summary>
             public bool Complete { get { return missing.Count == 0 && different.Count == 0 && removalsPresent.Count == 0; } }
+            /// <summary>
+            /// This version's content is the one in the project: every file is there, none of the other pipeline's is, and the
+            /// scripts, shaders and textures are exactly as shipped. Materials, settings, scenes and prefabs may have changed.
+            /// </summary>
+            public bool Present { get { return missing.Count == 0 && removalsPresent.Count == 0 && different.Count == differentAssets.Count; } }
         }
 
         private static PipelineManifest s_manifest;
@@ -233,6 +251,21 @@ namespace OpenMMORPG.Setup
                 return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
         }
 
+        private static readonly byte[] YamlHeader = { (byte)'%', (byte)'Y', (byte)'A', (byte)'M', (byte)'L' };
+
+        /// <summary>
+        /// True for an asset Unity serializes itself (a material, scene, prefab or settings asset), which starts with Unity's
+        /// YAML header. Unity rewrites these when it upgrades them; scripts, shaders and textures it never rewrites.
+        /// </summary>
+        public static bool IsUnitySerialized(string absolutePath)
+        {
+            var head = new byte[YamlHeader.Length];
+            int read;
+            using (FileStream stream = File.OpenRead(absolutePath))
+                read = stream.Read(head, 0, head.Length);
+            return read == head.Length && head.SequenceEqual(YamlHeader);
+        }
+
         public static void Invalidate()
         {
             s_status = null;
@@ -259,7 +292,11 @@ namespace OpenMMORPG.Setup
                     if (!File.Exists(abs))
                         status.missing.Add(file.path);
                     else if (Hash(abs) != file.hash)
+                    {
                         status.different.Add(file.path);
+                        if (IsUnitySerialized(abs))
+                            status.differentAssets.Add(file.path);
+                    }
                     else
                         status.matching++;
                 }
@@ -272,7 +309,10 @@ namespace OpenMMORPG.Setup
             }
         }
 
-        /// <summary>The id of the pipeline whose content the project holds in full, or null for none or a mixture.</summary>
+        /// <summary>
+        /// The id of the pipeline whose content the project holds (see <see cref="Status.Present"/>), or null for none or a
+        /// mixture.
+        /// </summary>
         public static string InstalledId()
         {
             Evaluate();
@@ -280,7 +320,7 @@ namespace OpenMMORPG.Setup
                 return null;
             foreach (PipelineInfo pipeline in Manifest.pipelines)
             {
-                if (s_status[pipeline.id].Complete)
+                if (s_status[pipeline.id].Present)
                     return pipeline.id;
             }
             return null;
@@ -361,7 +401,10 @@ namespace OpenMMORPG.Setup
             public readonly List<string> overwrite = new List<string>();
             public readonly List<string> add = new List<string>();
             public readonly List<string> remove = new List<string>();
-            /// <summary>Files that differ from both stock versions: the user's own edits, copied aside before they are replaced.</summary>
+            /// <summary>
+            /// Files that differ from both stock versions, copied aside before they are replaced: the user's own edits, or assets
+            /// Unity upgraded on import, which cannot be told apart.
+            /// </summary>
             public readonly List<string> modified = new List<string>();
         }
 
@@ -431,8 +474,8 @@ namespace OpenMMORPG.Setup
                                  " removed.";
                 string backupNote = plan.modified.Count == 0
                     ? "None of them has been edited, so nothing needs saving."
-                    : plan.modified.Count + " of them have been edited (they match neither version), and are copied to " +
-                      BackupFolder + " beside Assets first.";
+                    : plan.modified.Count + " of them match neither shipped version, because they were edited or because Unity " +
+                      "upgraded them when it imported them. They are copied to " + BackupFolder + " beside Assets first.";
                 if (!EditorUtility.DisplayDialog("Install " + plan.target.name + " content",
                         summary + "\n\n" + backupNote + "\n\nOnly the demo's pipeline-specific files change: shaders, materials, " +
                         "scenes, prefabs with lights or cameras, and a few scripts. Unity will recompile afterwards.",
@@ -450,7 +493,11 @@ namespace OpenMMORPG.Setup
             SessionState.SetBool(ImportedKey, false);
             SessionState.SetString(LastResultKey, backup == null ? "" : "Your edited files were copied to " + backup + ".");
             Invalidate();
+#if UNITY_6000_6_OR_NEWER
+            UnityEditor.AssetPackage.Package.Import(package, false);
+#else
             AssetDatabase.ImportPackage(package, false);
+#endif
             return true;
         }
 
@@ -563,22 +610,25 @@ namespace OpenMMORPG.Setup
             Invalidate();
             Status status = StatusOf(pending);
             string earlier = SessionState.GetString(LastResultKey, "");
-            if (status != null && status.Complete)
+            if (status != null && status.Present)
             {
+                // Materials and settings this Unity upgraded on import differ from the shipped files, and that is fine.
                 PipelineInfo info = Manifest.Find(pending);
-                SessionState.SetString(LastResultKey, ("Installed the " + info.name + " content. " + earlier).Trim());
-                Debug.Log("[Open MMORPG] Installed the " + info.name + " content (" + status.total + " files checked).");
+                string upgraded = status.differentAssets.Count == 0
+                    ? ""
+                    : " Unity upgraded " + status.differentAssets.Count + " of its assets to this version as it imported them.";
+                SessionState.SetString(LastResultKey, ("Installed the " + info.name + " content." + upgraded + " " + earlier).Trim());
+                Debug.Log("[Open MMORPG] Installed the " + info.name + " content (" + status.total + " files checked)." + upgraded);
             }
             else
             {
-                int bad = status == null ? 0 : status.missing.Count + status.different.Count + status.removalsPresent.Count;
-                SessionState.SetString(LastResultKey, "The install finished but " + bad + " files are not as they should be. " +
+                List<string> wrong = status == null
+                    ? new List<string>()
+                    : status.missing.Concat(status.different.Except(status.differentAssets)).Concat(status.removalsPresent).ToList();
+                SessionState.SetString(LastResultKey, "The install finished but " + wrong.Count + " files are not as they should be. " +
                     "Look at the Console, then try again.");
-                if (status != null)
-                {
-                    foreach (string p in status.missing.Concat(status.different).Concat(status.removalsPresent).Take(20))
-                        Debug.LogWarning("[Open MMORPG] After the install, " + p + " is not as it should be.");
-                }
+                foreach (string p in wrong.Take(20))
+                    Debug.LogWarning("[Open MMORPG] After the install, " + p + " is not as it should be.");
             }
             PipelineInstallerWindow.RepaintIfOpen();
         }

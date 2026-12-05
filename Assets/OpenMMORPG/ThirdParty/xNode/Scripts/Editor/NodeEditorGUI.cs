@@ -11,7 +11,7 @@ using GenericMenu = XNodeEditor.AdvancedGenericMenu;
 namespace XNodeEditor {
     /// <summary> Contains GUI methods </summary>
     public partial class NodeEditorWindow {
-        public NodeGraphEditor graphEditor;
+        [System.NonSerialized] public NodeGraphEditor graphEditor;
         private readonly HashSet<UnityEngine.Object> selectionCache = new();
         private readonly HashSet<XNode.Node> culledNodes = new();
         /// <summary> 19 if docked, 22 if not </summary>

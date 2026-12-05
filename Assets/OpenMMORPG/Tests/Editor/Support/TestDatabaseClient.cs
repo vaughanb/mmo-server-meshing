@@ -8,6 +8,7 @@ using System.Reflection;
 using Cysharp.Threading.Tasks;
 using MultiplayerARPG.MMO;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace OpenMMORPG.Tests
 {
@@ -22,6 +23,7 @@ namespace OpenMMORPG.Tests
     /// It is a DispatchProxy, so a method added to IDatabaseClient upstream does not break it.
     /// <see cref="Install"/> makes it MMOServerInstance.Singleton's database client for the test.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public class TestDatabaseClient : DispatchProxy
     {
         private static readonly MethodInfo s_fromResult = typeof(UniTask).GetMethods()

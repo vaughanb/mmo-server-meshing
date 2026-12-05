@@ -3,7 +3,7 @@ using LiteNetLibManager;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.IO;
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
 using Insthync.DotNetRestClient;
 #else
 using Insthync.UnityRestClient;

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -6,7 +7,8 @@ using UnityEngine.Serialization;
 
 namespace Insthync.CameraAndInput
 {
-    public class MobileMovementJoystick : MonoBehaviour, IMobileInputArea, IMobileInputToggle, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    [AutoStaticsCleanup]
+    public partial class MobileMovementJoystick : MonoBehaviour, IMobileInputArea, IMobileInputToggle, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         public static readonly HashSet<int> Touches = new HashSet<int>();
         public static bool DisableToggling { get; set; } = false;

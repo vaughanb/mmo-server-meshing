@@ -173,26 +173,54 @@ namespace MultiplayerARPG.MMO.Mesh
                 System.Math.Max(0, frames), Finite(System.Math.Max(0f, milliseconds)));
         }
 
-        /// <summary>1) Login; on the first login a refusal registers the user and logs in again (a re-login never registers).</summary>
+        /// <summary>What a bot does about a login the server did not accept.</summary>
+        public enum LoginRefusal { Retry, Register, Fail }
+
+        /// <summary>How many times a login is sent before a refusal that may pass is taken as final.</summary>
+        public const int LoginAttempts = 4;
+
+        /// <summary>
+        /// AfterLoginRefusal is what follows a login the server did not accept. A timeout, the login's flood limit (kit
+        /// 1.5.1: UI_ERROR_TOO_MANY_REQUESTS) and a busy server say nothing about the account, so the login is sent
+        /// again, up to LoginAttempts times. Registering is for the first login only, and only when the server said
+        /// the account is not there (the kit has one message for an unknown user and a wrong password) or never
+        /// answered at all. Registering on any refusal spent a registration attempt, which the kit now counts per
+        /// address, on an account that exists.
+        /// </summary>
+        public static LoginRefusal AfterLoginRefusal(AckResponseCode code, UITextKeys message, int attempt, bool mayRegister)
+        {
+            bool timedOut = code == AckResponseCode.Timeout;
+            bool mayPass = timedOut || message == UITextKeys.UI_ERROR_TOO_MANY_REQUESTS || message == UITextKeys.UI_ERROR_SERVICE_NOT_AVAILABLE;
+            if (mayPass && attempt < LoginAttempts)
+                return LoginRefusal.Retry;
+            if (mayRegister && (timedOut || message == UITextKeys.UI_ERROR_INVALID_USERNAME_OR_PASSWORD))
+                return LoginRefusal.Register;
+            return LoginRefusal.Fail;
+        }
+
+        /// <summary>1) Login; on the first login an unknown account is registered and logged in again (a re-login never registers).</summary>
         private IEnumerator LoginUser(MMOClientInstance client, float deadline, bool mayRegister, LoginStep step)
         {
             SetPhase("login");
             bool done = false; AckResponseCode code = AckResponseCode.Unimplemented; UITextKeys msg = UITextKeys.NONE;
+            LoginRefusal refusal = LoginRefusal.Fail;
             for (int attempt = 1; ; ++attempt)
             {
                 done = false;
                 client.RequestUserLogin(username, password, (h, c, r) => { code = c; msg = r.message; done = true; });
                 while (!done && Time.realtimeSinceStartup < deadline) yield return null;
-                // A timeout is not "no such user" (registering then fails with USERNAME_EXISTED), so try again before
-                // falling back to register. (The split topology's first-login timeouts were a request sent before the
-                // peer was up, which ConnectLoginServer now waits for; DESIGN.md 0.84.)
-                if (code == AckResponseCode.Success || code != AckResponseCode.Timeout || attempt >= 4) break;
-                Log($"Login timed out (attempt {attempt}); retrying");
+                if (code == AckResponseCode.Success) break;
+                // A timeout is not "no such user" (registering then fails with USERNAME_EXISTED), and neither is the
+                // login's flood limit: try again first. (The split topology's first-login timeouts were a request
+                // sent before the peer was up, which ConnectLoginServer now waits for; DESIGN.md 0.84.)
+                refusal = AfterLoginRefusal(code, msg, attempt, mayRegister);
+                if (refusal != LoginRefusal.Retry) break;
+                Log($"Login not accepted ({code}/{msg}, attempt {attempt}); retrying");
                 yield return new WaitForSecondsRealtime(2f * attempt);
             }
             if (code != AckResponseCode.Success)
             {
-                if (!mayRegister) { step.Failed($"Login failed: {code}/{msg}"); yield break; }
+                if (refusal != LoginRefusal.Register) { step.Failed($"Login failed: {code}/{msg}"); yield break; }
                 Log($"Login failed ({code}/{msg}); registering '{username}'");
                 SetPhase("register");
                 done = false;

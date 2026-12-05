@@ -2,7 +2,7 @@
 using UnityEngine;
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
 using Cysharp.Threading.Tasks;
 using Insthync.DevExtension;
 using MySqlConnector;
@@ -43,14 +43,14 @@ namespace MultiplayerARPG.MMO
 #endif
         private string connectionString = "";
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private event DbGetCharacterDelegate onGetCharacter = null;
         private event DbCreateCharacterDelegate<MySqlConnection, MySqlTransaction> onCreateCharacter = null;
         private event DbUpdateCharacterDelegate<MySqlConnection, MySqlTransaction> onUpdateCharacter = null;
         private event DbDeleteCharacterDelegate<MySqlConnection, MySqlTransaction> onDeleteCharacter = null;
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void Initialize()
         {
             // Json file read
@@ -421,6 +421,7 @@ namespace MultiplayerARPG.MMO
         public override async UniTask<string> ValidateUserLogin(string username, string password)
         {
             string id = string.Empty;
+            bool rehash = false;
             await ExecuteReader((reader) =>
             {
                 if (reader.Read())
@@ -429,10 +430,17 @@ namespace MultiplayerARPG.MMO
                     string hashedPassword = reader.GetString(1);
                     if (!UserLoginManager.VerifyPassword(password, hashedPassword))
                         id = string.Empty;
+                    else
+                        rehash = UserLoginManager.NeedsRehash(hashedPassword);
                 }
             }, "SELECT id, password FROM userlogin WHERE username=@username AND authType=@authType LIMIT 1",
                 new MySqlParameter("@username", username),
                 new MySqlParameter("@authType", AUTH_TYPE_NORMAL));
+
+            if (rehash)
+                await ExecuteNonQuery("UPDATE userlogin SET password=@password WHERE id=@id",
+                    new MySqlParameter("@id", id),
+                    new MySqlParameter("@password", UserLoginManager.GetHashedPassword(password)));
 
             return id;
         }
@@ -471,9 +479,11 @@ namespace MultiplayerARPG.MMO
 
         public override async UniTask<int> ChangeGold(string userId, int gold)
         {
-            await ExecuteNonQuery("UPDATE userlogin SET gold = gold + @gold WHERE id=@id",
+            int rows = await ExecuteNonQuery("UPDATE userlogin SET gold = gold + @gold WHERE id=@id AND gold + @gold >= 0",
                 new MySqlParameter("@id", userId),
                 new MySqlParameter("@gold", gold));
+            if (rows <= 0)
+                return -1;
             return await GetGold(userId);
         }
 

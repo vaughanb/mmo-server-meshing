@@ -1,5 +1,6 @@
 using Insthync.ManagedUpdating;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -30,7 +31,8 @@ namespace MultiplayerARPG
     /// once the drawing hand is where the animation and the IK have finally put it, rather than in
     /// a LateUpdate of its own that came before or after them as Unity happened to order it.
     /// </summary>
-    public class BowEquipmentEntity : EquipmentEntity, IManagedLateUpdate
+    [AutoStaticsCleanup]
+    public partial class BowEquipmentEntity : EquipmentEntity, IManagedLateUpdate
     {
         /// <summary>Where the arrow is between leaving the quiver and leaving the string.</summary>
         private enum Phase
@@ -139,7 +141,7 @@ namespace MultiplayerARPG
             public Bounds bounds;
         }
 
-        private static readonly Dictionary<int, Geometry> _geometryCache = new Dictionary<int, Geometry>();
+        private static readonly Dictionary<Mesh, Geometry> _geometryCache = new Dictionary<Mesh, Geometry>();
 
         private MeshFilter _meshFilter;
         private Transform _meshTransform;
@@ -780,14 +782,14 @@ namespace MultiplayerARPG
         /// </summary>
         private static Geometry Resolve(Mesh mesh)
         {
-            if (_geometryCache.TryGetValue(mesh.GetInstanceID(), out Geometry cached))
+            if (_geometryCache.TryGetValue(mesh, out Geometry cached))
                 return cached;
 
             if (!mesh.isReadable)
             {
                 Debug.LogError($"[{nameof(BowEquipmentEntity)}] \"{mesh.name}\" is not readable, so its string cannot be bent. " +
                                "Turn Read/Write on for the bow model (the demo's Open MMORPG > Demo > Build Weapon Prefabs does).");
-                _geometryCache[mesh.GetInstanceID()] = null;
+                _geometryCache[mesh] = null;
                 return null;
             }
 
@@ -832,7 +834,7 @@ namespace MultiplayerARPG
             if (groups.Count < 2)
             {
                 Debug.LogError($"[{nameof(BowEquipmentEntity)}] \"{mesh.name}\" is one piece, so it has no separable string.");
-                _geometryCache[mesh.GetInstanceID()] = null;
+                _geometryCache[mesh] = null;
                 return null;
             }
 
@@ -874,7 +876,7 @@ namespace MultiplayerARPG
             {
                 Debug.LogError($"[{nameof(BowEquipmentEntity)}] \"{mesh.name}\": the string sits on the bow's own axis, " +
                                "so there is no direction to pull it in.");
-                _geometryCache[mesh.GetInstanceID()] = null;
+                _geometryCache[mesh] = null;
                 return null;
             }
             pull.Normalize();
@@ -895,7 +897,7 @@ namespace MultiplayerARPG
                 Mathf.Abs(Vector3.Dot(bodyBounds.min - geometry.centre, along)),
                 Mathf.Abs(Vector3.Dot(bodyBounds.max - geometry.centre, along)));
 
-            _geometryCache[mesh.GetInstanceID()] = geometry;
+            _geometryCache[mesh] = geometry;
             return geometry;
         }
 

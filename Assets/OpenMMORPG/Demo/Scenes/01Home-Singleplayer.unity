@@ -4188,7 +4188,7 @@ Camera:
     height: 1
   near clip plane: 0.1
   far clip plane: 80
-  field of view: 60
+  field of view: 55
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -4214,8 +4214,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1232480984}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.05233596, y: 0, z: 0, w: 0.9986295}
-  m_LocalPosition: {x: 0, y: 1.55, z: -3.4}
+  m_LocalRotation: {x: 0.12186935, y: 0, z: 0, w: 0.99254614}
+  m_LocalPosition: {x: 0, y: 3.4, z: -5.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4277,9 +4277,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 383d0759fb9dc164c9f690260678a38a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MultiplayerARPG.Demo.DemoMenuCamera
-  menuPosition: {x: 0, y: 1.55, z: -3.4}
-  menuPitch: 6
-  menuFieldOfView: 60
+  menuPosition: {x: 0, y: 3.4, z: -5.6}
+  menuPitch: 14
+  menuFieldOfView: 55
   portraitPosition: {x: 0, y: 1.55, z: -3.4}
   portraitPitch: 6
   portraitFieldOfView: 60

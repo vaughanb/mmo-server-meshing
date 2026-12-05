@@ -436,9 +436,9 @@ namespace MultiplayerARPG
             _ready = true;
 
             if (skyCycle == null)
-                skyCycle = FindFirstObjectByType<DayNightSkyCycle>();
+                skyCycle = FindAnyObjectByType<DayNightSkyCycle>();
             if (wind == null)
-                wind = FindFirstObjectByType<FoliageWind>();
+                wind = FindAnyObjectByType<FoliageWind>();
             if (loop == null && loopSource != null)
                 loop = loopSource.GetComponent<AmbientSoundLoop>();
             if (lowPass == null && loopSource != null)
@@ -680,7 +680,7 @@ namespace MultiplayerARPG
         {
             if (_listener == null || !_listener.isActiveAndEnabled)
             {
-                foreach (AudioListener listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                foreach (AudioListener listener in GenericUtils.FindObjects<AudioListener>())
                 {
                     if (listener.isActiveAndEnabled)
                     {
@@ -698,7 +698,7 @@ namespace MultiplayerARPG
             if (duckedBeds == null || duckedBeds.Length == 0)
                 return;
             var beds = new List<AmbientSoundLoop>();
-            foreach (AmbientSoundLoop candidate in FindObjectsByType<AmbientSoundLoop>(FindObjectsSortMode.None))
+            foreach (AmbientSoundLoop candidate in GenericUtils.FindObjects<AmbientSoundLoop>())
             {
                 if (candidate != loop && Array.IndexOf(duckedBeds, candidate.name) >= 0)
                     beds.Add(candidate);

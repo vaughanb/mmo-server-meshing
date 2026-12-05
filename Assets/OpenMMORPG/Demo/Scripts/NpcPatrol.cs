@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -29,6 +30,7 @@ namespace MultiplayerARPG
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcEntity))]
+    [NoAutoStaticsCleanup]
     public class NpcPatrol : MonoBehaviour
     {
         [Tooltip("World positions, walked in order and then round again.")]

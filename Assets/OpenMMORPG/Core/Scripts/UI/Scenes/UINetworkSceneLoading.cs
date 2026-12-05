@@ -1,9 +1,11 @@
 ﻿using System.Collections;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class UINetworkSceneLoading : MonoBehaviour
     {
         public static UINetworkSceneLoading Singleton { get; private set; }

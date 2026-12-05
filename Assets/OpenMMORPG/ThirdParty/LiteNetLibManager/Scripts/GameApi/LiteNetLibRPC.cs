@@ -2,6 +2,7 @@
 using System.Reflection;
 using LiteNetLib;
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LiteNetLibManager
 {
@@ -12,6 +13,7 @@ namespace LiteNetLibManager
         Server,
     }
 
+    [NoAutoStaticsCleanup]
     public class LiteNetLibRPC : LiteNetLibElement
     {
         protected readonly static NetDataWriter s_ServerWriter = new NetDataWriter();

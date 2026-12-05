@@ -2,9 +2,10 @@
 
 namespace Siccity.SerializableCallback
 {
+    [Serializable]
     public abstract class SerializableEventBase : SerializableCallbackBase
     {
-        public InvokableEventBase invokable;
+        [NonSerialized] public InvokableEventBase invokable;
 
         public override void ClearCache()
         {

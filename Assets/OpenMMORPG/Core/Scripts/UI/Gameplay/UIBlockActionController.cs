@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class UIBlockActionController : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class UIBlockActionController : MonoBehaviour
     {
         internal static HashSet<GameObject> EnabledControllerBlockers = new HashSet<GameObject>();
 

@@ -14,6 +14,70 @@ namespace MultiplayerARPG.MMO
         private ConcurrentDictionary<int, GuildData> _cachedGuilds = new ConcurrentDictionary<int, GuildData>();
         private ConcurrentDictionary<StorageId, List<CharacterItem>> _cachedStorageItems = new ConcurrentDictionary<StorageId, List<CharacterItem>>();
         private ConcurrentDictionary<string, List<CharacterBuff>> _cachedSummonBuffs = new ConcurrentDictionary<string, List<CharacterBuff>>();
+        // When a character and a player's storage were last read or written, to remove the ones nobody uses anymore
+        private ConcurrentDictionary<string, long> _characterUsedTimes = new ConcurrentDictionary<string, long>();
+        private ConcurrentDictionary<StorageId, long> _storageUsedTimes = new ConcurrentDictionary<StorageId, long>();
+        /// <summary>
+        /// Milliseconds on a clock which never goes back. Tests replace it
+        /// </summary>
+        public Func<long> Clock = MonotonicMilliseconds;
+
+        public static long MonotonicMilliseconds()
+        {
+            return (long)(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency * 1000d);
+        }
+
+        private void CharacterUsed(string characterId)
+        {
+            _characterUsedTimes[characterId] = Clock();
+        }
+
+        private void StorageUsed(StorageId storageId)
+        {
+            // Only the players' storages are removed when idle: there is one for every account
+            if (storageId.storageType == StorageType.Player)
+                _storageUsedTimes[storageId] = Clock();
+        }
+
+        /// <summary>How many characters are kept, of any kind (whole, social, or only their summon buffs)</summary>
+        public int TrackedCharacterCount { get { return _characterUsedTimes.Count; } }
+
+        /// <summary>
+        /// Removes the characters and the players' storages which were neither read nor written for
+        /// `maxIdleMilliseconds`, and returns how many. All of them are in the database too, which is read
+        /// again when they are asked for. The exception is a character with a save which is not written yet:
+        /// `isCharacterBusy` tells of those, and they stay.
+        /// Without this every character and storage which was ever read stays until the server stops
+        /// </summary>
+        public int RemoveIdle(long maxIdleMilliseconds, Func<string, bool> isCharacterBusy = null)
+        {
+            long now = Clock();
+            int count = 0;
+            foreach (KeyValuePair<string, long> entry in _characterUsedTimes)
+            {
+                if (now - entry.Value < maxIdleMilliseconds)
+                    continue;
+                if (isCharacterBusy != null && isCharacterBusy(entry.Key))
+                    continue;
+                // Not when it was used again meanwhile
+                if (!((ICollection<KeyValuePair<string, long>>)_characterUsedTimes).Remove(entry))
+                    continue;
+                _cachedPlayerCharacters.TryRemove(entry.Key, out _);
+                _cachedSocialCharacters.TryRemove(entry.Key, out _);
+                _cachedSummonBuffs.TryRemove(entry.Key, out _);
+                count++;
+            }
+            foreach (KeyValuePair<StorageId, long> entry in _storageUsedTimes)
+            {
+                if (now - entry.Value < maxIdleMilliseconds)
+                    continue;
+                if (!((ICollection<KeyValuePair<StorageId, long>>)_storageUsedTimes).Remove(entry))
+                    continue;
+                _cachedStorageItems.TryRemove(entry.Key, out _);
+                count++;
+            }
+            return count;
+        }
 
         public UniTask<bool> SetPlayerCharacter(PlayerCharacterData playerCharacter)
         {
@@ -23,13 +87,17 @@ namespace MultiplayerARPG.MMO
                 playerCharacter.GuildId = prevPlayerCharacter.GuildId;
                 playerCharacter.GuildRole = prevPlayerCharacter.GuildRole;
             }
+            CharacterUsed(playerCharacter.Id);
             _cachedPlayerCharacters[playerCharacter.Id] = playerCharacter;
             return UniTask.FromResult(true);
         }
         public UniTask<DatabaseCacheResult<PlayerCharacterData>> GetPlayerCharacter(string characterId)
         {
             if (_cachedPlayerCharacters.TryGetValue(characterId, out var playerCharacter))
+            {
+                CharacterUsed(characterId);
                 return UniTask.FromResult(new DatabaseCacheResult<PlayerCharacterData>(playerCharacter));
+            }
             return UniTask.FromResult(new DatabaseCacheResult<PlayerCharacterData>());
         }
         public UniTask<bool> RemovePlayerCharacter(string characterId)
@@ -103,13 +171,17 @@ namespace MultiplayerARPG.MMO
                 playerCharacter.guildId = prevPlayerCharacter.guildId;
                 playerCharacter.guildRole = prevPlayerCharacter.guildRole;
             }
+            CharacterUsed(playerCharacter.id);
             _cachedSocialCharacters[playerCharacter.id] = playerCharacter;
             return UniTask.FromResult(true);
         }
         public UniTask<DatabaseCacheResult<SocialCharacterData>> GetSocialCharacter(string characterId)
         {
             if (_cachedSocialCharacters.TryGetValue(characterId, out var playerCharacter))
+            {
+                CharacterUsed(characterId);
                 return UniTask.FromResult(new DatabaseCacheResult<SocialCharacterData>(playerCharacter));
+            }
             return UniTask.FromResult(new DatabaseCacheResult<SocialCharacterData>());
         }
         public UniTask<bool> RemoveSocialCharacter(string characterId)
@@ -227,6 +299,7 @@ namespace MultiplayerARPG.MMO
         public UniTask<bool> SetStorageItems(StorageType storageType, string storageOwnerId, List<CharacterItem> items)
         {
             StorageId storageId = new StorageId(storageType, storageOwnerId);
+            StorageUsed(storageId);
             _cachedStorageItems[storageId] = items;
             return UniTask.FromResult(true);
         }
@@ -234,7 +307,10 @@ namespace MultiplayerARPG.MMO
         {
             StorageId storageId = new StorageId(storageType, storageOwnerId);
             if (_cachedStorageItems.TryGetValue(storageId, out var items))
+            {
+                StorageUsed(storageId);
                 return UniTask.FromResult(new DatabaseCacheResult<List<CharacterItem>>(items));
+            }
             return UniTask.FromResult(new DatabaseCacheResult<List<CharacterItem>>());
         }
         public UniTask<bool> RemoveStorageItems(StorageType storageType, string storageOwnerId)
@@ -247,6 +323,7 @@ namespace MultiplayerARPG.MMO
         {
             if (buffs == null)
                 return UniTask.FromResult(true);
+            CharacterUsed(characterId);
             _cachedSummonBuffs[characterId] = buffs;
             return UniTask.FromResult(true);
         }
@@ -254,7 +331,10 @@ namespace MultiplayerARPG.MMO
         public UniTask<DatabaseCacheResult<List<CharacterBuff>>> GetSummonBuffs(string characterId)
         {
             if (_cachedSummonBuffs.TryGetValue(characterId, out var buffs))
+            {
+                CharacterUsed(characterId);
                 return UniTask.FromResult(new DatabaseCacheResult<List<CharacterBuff>>(buffs));
+            }
             return UniTask.FromResult(new DatabaseCacheResult<List<CharacterBuff>>());
         }
 

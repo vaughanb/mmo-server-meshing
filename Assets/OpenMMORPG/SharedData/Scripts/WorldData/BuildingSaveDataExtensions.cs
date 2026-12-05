@@ -1,8 +1,10 @@
 ﻿using Insthync.DevExtension;
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class BuildingSaveDataExtensions
     {
         private static System.Type classType;

@@ -36,6 +36,13 @@ namespace MultiplayerARPG.MMO
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(connectionId, errorMessage);
                 return;
             }
+            // A player's storage is forgotten when they leave the map, and a guild's when none of its members is here:
+            // not here means not loaded, not empty
+            if (MapNetworkManager.IsPlayerStorageForgotten(storageId) || MapNetworkManager.IsGuildStorageForgotten(storageId))
+            {
+                OpenStorageAfterLoading(connectionId, playerCharacter, storageEntity, storageId).Forget();
+                return;
+            }
             // Store storage usage states
             if (!usingStorageClients.ContainsKey(storageId))
                 usingStorageClients.TryAdd(storageId, new HashSet<long>());
@@ -66,23 +73,87 @@ namespace MultiplayerARPG.MMO
         public void CloseStorage(long connectionId, StorageId storageId)
         {
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
-            if (!usingStorageClients.ContainsKey(storageId))
-                return;
-            usingStorageClients[storageId].Remove(connectionId);
+            bool wasOpen = false;
+            if (usingStorageClients.TryGetValue(storageId, out HashSet<long> usingClients))
+            {
+                wasOpen = true;
+                usingClients.Remove(connectionId);
+                // Nobody has it open anymore. An empty entry would stay for every storage which was ever opened
+                if (usingClients.Count == 0)
+                    usingStorageClients.TryRemove(storageId, out _);
+            }
             if (userUsingStorages.TryGetValue(connectionId, out List<UserUsingStorageData> oneUserUsingStorages))
             {
                 for (int i = oneUserUsingStorages.Count - 1; i >= 0; --i)
                 {
                     if (oneUserUsingStorages[i].Id.Equals(storageId))
                     {
+                        wasOpen = true;
                         oneUserUsingStorages.RemoveAt(i);
                         break;
                     }
                 }
+                // It has no storage open anymore. An empty entry would stay for every connection which ever opened one,
+                // and all of them are looked at every second
+                if (oneUserUsingStorages.Count == 0)
+                    userUsingStorages.TryRemove(connectionId, out _);
             }
+            if (!wasOpen)
+                return;
             GameInstance.ServerGameMessageHandlers.NotifyStorageClosed(connectionId, storageId.storageType, storageId.storageOwnerId);
 #endif
         }
+
+#if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
+        private async UniTaskVoid OpenStorageAfterLoading(long connectionId, IPlayerCharacterData playerCharacter, IActivatableEntity storageEntity, StorageId storageId)
+        {
+            bool loaded = await MapNetworkManager.LoadStorageRoutine(storageId);
+            // Reading a guild's storage reserved it for this request, which only shows it: give it back
+            if (loaded && storageId.storageType == StorageType.Guild)
+                await MapNetworkManager.ReleaseReservedStorage(storageId, new List<CharacterItem>(GetStorageItems(storageId)));
+            // The player may have left while it was loading
+            if (!GameInstance.ServerUserHandlers.TryGetPlayerCharacter(connectionId, out IPlayerCharacterData currentPlayerCharacter) || currentPlayerCharacter != playerCharacter)
+                return;
+            // Still not here: it could not be kept, do not go round again
+            if (MapNetworkManager.IsPlayerStorageForgotten(storageId))
+                return;
+            if (MapNetworkManager.IsGuildStorageForgotten(storageId))
+            {
+                // Another request has the guild's storage, and kept it for as long as this one waited
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(connectionId, UITextKeys.UI_ERROR_OTHER_GUILD_MEMBER_ACCESSING_STORAGE);
+                return;
+            }
+            OpenStorage(connectionId, playerCharacter, storageEntity, storageId);
+        }
+
+        /// <summary>
+        /// Forgets a guild's storage. Every request which changes it reads it from the database again, and it is
+        /// read again when it is opened while not here, so keeping it would keep the items of every guild which ever
+        /// had a member in this map. Not while someone has it open, they are shown its items when it changes
+        /// </summary>
+        /// <returns>True when it was here and is now forgotten</returns>
+        public bool RemoveGuildStorage(StorageId storageId)
+        {
+            if (storageId.storageType != StorageType.Guild)
+                return false;
+            if (usingStorageClients.TryGetValue(storageId, out HashSet<long> usingClients) && usingClients.Count > 0)
+                return false;
+            if (convertingStorages.Contains(storageId))
+                return false;
+            return storageItems.TryRemove(storageId, out _);
+        }
+
+        /// <summary>
+        /// Forgets the storage of a player who left the map. It is loaded again when the player enters, and nothing
+        /// uses it until then, so keeping it would keep the items of every player who was ever in this map
+        /// </summary>
+        public void RemovePlayerStorage(string userId)
+        {
+            if (string.IsNullOrEmpty(userId))
+                return;
+            storageItems.TryRemove(new StorageId(StorageType.Player, userId), out _);
+        }
+#endif
 
         public void CloseAllStorages(long connectionId)
         {
@@ -110,6 +181,7 @@ namespace MultiplayerARPG.MMO
                 if (!GameInstance.ServerUserHandlers.TryGetPlayerCharacter(connectionId, out IPlayerCharacterData playerCharacter))
                 {
                     CloseAllStorages(connectionId);
+                    userUsingStorages.TryRemove(connectionId, out _);
                     continue;
                 }
                 if (userUsingStorages.TryGetValue(connectionId, out List<UserUsingStorageData> oneUserUsingStorages))
@@ -139,6 +211,9 @@ namespace MultiplayerARPG.MMO
                 return false;
             }
             convertingStorages.Add(storageId);
+            // A player's storage is forgotten when they leave the map: not here means not loaded, not empty
+            if (MapNetworkManager.IsPlayerStorageForgotten(storageId))
+                await MapNetworkManager.LoadStorageRoutine(storageId);
             // Prepare storage data
             StorageType storageType = storageId.storageType;
             string storageOwnerId = storageId.storageOwnerId;
@@ -319,7 +394,10 @@ namespace MultiplayerARPG.MMO
         {
 #if (UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE
             StorageId storageId = new StorageId(storageType, storageOwnerId);
-            GameInstance.ServerGameMessageHandlers.NotifyStorageItemsToClients(usingStorageClients[storageId], storageId.storageType, storageId.storageOwnerId, GetStorageItems(storageId));
+            // Nobody has it open
+            if (!usingStorageClients.TryGetValue(storageId, out HashSet<long> usingClients))
+                return;
+            GameInstance.ServerGameMessageHandlers.NotifyStorageItemsToClients(usingClients, storageId.storageType, storageId.storageOwnerId, GetStorageItems(storageId));
 #endif
         }
 

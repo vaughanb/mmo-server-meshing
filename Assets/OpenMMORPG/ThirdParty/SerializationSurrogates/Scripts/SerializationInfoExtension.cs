@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿// BinaryFormatter support, only for reading saves made before PersistentSaveFile. .NET 5 and later (Unity 7) have no BinaryFormatter.
+#if !NET5_0_OR_GREATER
+using System.Collections.Generic;
 using System.Runtime.Serialization;
 
 namespace Insthync.SerializationSurrogates
@@ -39,3 +41,4 @@ namespace Insthync.SerializationSurrogates
         }
     }
 }
+#endif

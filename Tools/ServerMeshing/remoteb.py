@@ -47,6 +47,7 @@ import remotebots
 import remoteimpair
 import remotespawner
 import remotessh
+import rigsecret
 # Re-exported for remoteb's callers and tests; calls go through remotessh.<name>, so one patch reaches them all.
 from remotessh import (CRLF, DEFAULTS, IS_BOT, IS_CELL, IS_SINK, IS_SPAWNER, NOT_THIS_SESSION, ROOT,  # noqa: F401
                        SINK_FLAG, SINK_SIZES_FLAG, STOP_BOTS, STOP_CELLS, STOP_SINK, STOP_SPAWNER, Unreachable, clean,
@@ -198,7 +199,10 @@ def cmd_start(args):
         "-databaseManagerAddress", args.a_ip, "-databaseManagerPort", "6100",
     ])
     body = ["@echo off", 'cd /d "' + args.dir + '"']
-    for kv in getattr(args, "env", []) or []:
+    env = list(getattr(args, "env", []) or [])
+    if not any(kv.partition("=")[0].strip() == rigsecret.ENV for kv in env):
+        env.append(rigsecret.ENV + "=" + rigsecret.value(ROOT))   # kit 1.5.1: the cell proves itself to A with A's secret
+    for kv in env:
         key, _, value = kv.partition("=")
         body.append("set " + key.strip() + "=" + value.strip())
     if getattr(args, "restart", False):

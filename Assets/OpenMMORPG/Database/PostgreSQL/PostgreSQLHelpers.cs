@@ -1,4 +1,4 @@
-﻿#if NET || NETCOREAPP
+﻿#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;

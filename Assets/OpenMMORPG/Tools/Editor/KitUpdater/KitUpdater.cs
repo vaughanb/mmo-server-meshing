@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace OpenMMORPG.KitUpdater
     /// code and this class with it. Backups go to <c>OpenMMORPGBackups</c> beside Assets, out of Unity's sight.
     /// </summary>
     [InitializeOnLoad]
+    [NoAutoStaticsCleanup]
     public static class KitUpdater
     {
         public const string BackupRoot = "OpenMMORPGBackups";
@@ -129,7 +131,7 @@ namespace OpenMMORPG.KitUpdater
             return packages;
         }
 
-        /// <summary>Whether this editor is at least "6000.3" (major.minor; the patch is not compared).</summary>
+        /// <summary>Whether this editor is at least "6000.0" (major.minor; the patch is not compared).</summary>
         public static bool EditorIsAtLeast(string required)
         {
             if (string.IsNullOrEmpty(required))

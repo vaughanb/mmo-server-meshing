@@ -188,5 +188,9 @@ Shader "OpenMMORPG/Demo/Prop Trim (Vertex Colour)"
         UsePass "Universal Render Pipeline/Lit/Meta"
     }
 
-    FallBack "Universal Render Pipeline/Lit"
+    // No fallback. Unity warns on import ("All subshaders removed") for a shader that has both
+    // UsePass and a fallback, on every version from 6.0 to 7.0, though the shader works. Under
+    // URP the fallback was never used, and under any other pipeline Lit renders the error
+    // shader too.
+    FallBack Off
 }

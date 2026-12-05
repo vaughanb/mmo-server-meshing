@@ -1,5 +1,6 @@
 using Insthync.ManagedUpdating;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -33,6 +34,7 @@ namespace MultiplayerARPG
     /// does none of it.
     /// </summary>
     [ExecuteAlways]
+    [NoAutoStaticsCleanup]
     public class TimeOfDayLight : MonoBehaviour
     {
         public enum Schedule

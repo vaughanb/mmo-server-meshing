@@ -3,10 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace LiteNetLibManager.Serialization
 {
+    [NoAutoStaticsCleanup]
     public static partial class WriterRegistry
     {
         private static readonly Dictionary<Type, Action<NetDataWriter, object>> _writers = new Dictionary<Type, Action<NetDataWriter, object>>();
@@ -44,7 +46,12 @@ namespace LiteNetLibManager.Serialization
 
         private static void RegisterWritersViaReflection()
         {
+#if UNITY_6000_4_OR_NEWER
+            // AppDomain.GetAssemblies can return assemblies Unity has unloaded; 6.4 added this public replacement.
+            var assemblies = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()
+#else
             var assemblies = AppDomain.CurrentDomain.GetAssemblies()
+#endif
                 .Where(a => !a.IsDynamic &&
                            !a.FullName.StartsWith("System") &&
                            !a.FullName.StartsWith("Unity") &&
@@ -80,7 +87,7 @@ namespace LiteNetLibManager.Serialization
 
                         if (!ValidateWriterMethod(method, out string error))
                         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                             Debug.LogWarning($"Invalid writer method {type.Name}.{method.Name}: {error}");
 #endif
                             continue;
@@ -112,7 +119,7 @@ namespace LiteNetLibManager.Serialization
             // Check return type
             if (method.ReturnType != typeof(void))
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 error = $"Method must return void, but returns {method.ReturnType.Name}";
 #endif
                 return false;
@@ -122,7 +129,7 @@ namespace LiteNetLibManager.Serialization
             ParameterInfo[] parameters = method.GetParameters();
             if (parameters.Length != 2)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 error = $"Method must have exactly 2 parameters, but has {parameters.Length}";
 #endif
                 return false;
@@ -131,7 +138,7 @@ namespace LiteNetLibManager.Serialization
             // Check first parameter type
             if (parameters[0].ParameterType != typeof(NetDataWriter))
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 error = $"First parameter must be NetDataWriter, but is {parameters[0].ParameterType.Name}";
 #endif
                 return false;
@@ -140,7 +147,7 @@ namespace LiteNetLibManager.Serialization
             // Check second parameter type
             if (parameters[1].ParameterType != typeof(object))
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 error = $"Second parameter must be object, but is {parameters[1].ParameterType.Name}";
 #endif
                 return false;

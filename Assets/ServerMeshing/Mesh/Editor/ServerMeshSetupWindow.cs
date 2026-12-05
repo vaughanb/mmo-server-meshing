@@ -513,7 +513,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             {
                 if (GUILayout.Button("Add cell visualizer to the open scene"))
                 {
-                    ZoneDebugVisualizer existing = FindFirstObjectByType<ZoneDebugVisualizer>();
+                    ZoneDebugVisualizer existing = FindAnyObjectByType<ZoneDebugVisualizer>();
                     GameObject go = existing != null ? existing.gameObject : new GameObject("[Mesh] Cell Visualizer");
                     ZoneDebugVisualizer visualizer = existing != null ? existing : go.AddComponent<ZoneDebugVisualizer>();
                     Undo.RegisterCreatedObjectUndo(go, "Add cell visualizer");

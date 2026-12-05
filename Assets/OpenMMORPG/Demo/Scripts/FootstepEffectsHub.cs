@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -25,7 +26,8 @@ namespace MultiplayerARPG
     /// default culling would pause it whenever the camera looked away, and it would then not draw the
     /// print a character left behind until the camera happened to look at the origin.
     /// </summary>
-    public class FootstepEffectsHub : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class FootstepEffectsHub : MonoBehaviour
     {
         [Header("Prints (mirrored quads, one system per foot)")]
         public ParticleSystem printsLeft;

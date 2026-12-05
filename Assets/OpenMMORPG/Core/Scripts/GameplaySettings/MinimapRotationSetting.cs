@@ -1,9 +1,11 @@
-﻿using UnityEngine;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace MultiplayerARPG
 {
-    public class MinimapRotationSetting : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class MinimapRotationSetting : MonoBehaviour
     {
         public enum ECameraRotationMode : int
         {

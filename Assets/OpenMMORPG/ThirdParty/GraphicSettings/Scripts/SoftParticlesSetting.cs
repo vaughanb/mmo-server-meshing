@@ -3,9 +3,21 @@ using UnityEngine.UI;
 
 namespace Insthync.GraphicSettings
 {
+    /// <summary>
+    /// The Built-in render pipeline's soft particles (QualitySettings.softParticles). URP and HDRP do not read it. Unity 7
+    /// deprecates the setting, so there this keeps the value without applying it.
+    /// </summary>
     public class SoftParticlesSetting : MonoBehaviour, IGraphicSetting
     {
         public const string SAVE_KEY = "GRAPHIC_SETTING_SOFT_PARTICLES";
+
+#if UNITY_7000_0_OR_NEWER
+        private static bool s_softParticles;
+        private static bool SoftParticles { get { return s_softParticles; } set { s_softParticles = value; } }
+#else
+        private static bool SoftParticles { get { return QualitySettings.softParticles; } set { QualitySettings.softParticles = value; } }
+#endif
+
         public bool setting;
         public Toggle toggle;
         public Button button;
@@ -18,7 +30,7 @@ namespace Insthync.GraphicSettings
         {
             if (toggle != null)
             {
-                toggle.SetIsOnWithoutNotify(QualitySettings.softParticles == setting);
+                toggle.SetIsOnWithoutNotify(SoftParticles == setting);
                 toggle.onValueChanged.AddListener(OnToggle);
             }
             if (button != null)
@@ -53,7 +65,7 @@ namespace Insthync.GraphicSettings
         {
             if (_isOn)
             {
-                QualitySettings.softParticles = setting;
+                SoftParticles = setting;
                 PlayerPrefs.SetInt(SAVE_KEY, setting ? 1 : 0);
                 PlayerPrefs.Save();
                 QualityLevelSetting.MarkAsCustomLevel();
@@ -63,7 +75,7 @@ namespace Insthync.GraphicSettings
         public static void Load()
         {
             if (QualityLevelSetting.IsCustomQualityLevel())
-                QualitySettings.softParticles = PlayerPrefs.GetInt(SAVE_KEY, QualitySettings.softParticles ? 1 : 0) > 0;
+                SoftParticles = PlayerPrefs.GetInt(SAVE_KEY, SoftParticles ? 1 : 0) > 0;
         }
     }
 }

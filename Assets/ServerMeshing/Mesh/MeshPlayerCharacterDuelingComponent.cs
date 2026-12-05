@@ -25,6 +25,22 @@ namespace MultiplayerARPG.MMO.Mesh
             StartDueling(countDownDuration, duelDuration);
         }
 
+        /// <summary>
+        /// The kit's mark of who asked (kit 1.4.0: the duelist who asked must not be able to accept its own request and
+        /// so force a duel on someone who never agreed). Protected in the kit; these methods declare the kit's RPCs
+        /// again, so they keep it themselves, and the cell's handlers of a request and an accept from across a line set
+        /// and read it through here.
+        /// </summary>
+        internal bool AskedForThisDuel => _isDuelingRequestSender;
+
+        internal static void MarkRequest(BasePlayerCharacterEntity asker, BasePlayerCharacterEntity asked)
+        {
+            if (asker != null && asker.DuelingComponent is MeshPlayerCharacterDuelingComponent a)
+                a._isDuelingRequestSender = true;
+            if (asked != null && asked.DuelingComponent is MeshPlayerCharacterDuelingComponent b)
+                b._isDuelingRequestSender = false;
+        }
+
         [ServerRpc]
         protected new void CmdSendDuelingRequest(uint objectId)
         {
@@ -40,8 +56,11 @@ namespace MultiplayerARPG.MMO.Mesh
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CHARACTER_NOT_FOUND);
                 return;
             }
-            if (target.DuelingComponent.DuelingCharacter != null)
+            if (target == Entity)
+                return;
+            if (DuelingCharacter != null || target.DuelingComponent.DuelingCharacter != null)
             {
+                // Kit 1.4.0: also refused while this duelist has a request or a duel of its own.
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CHARACTER_IS_DUELING);
                 return;
             }
@@ -57,6 +76,7 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             DuelingCharacter = target;
             target.DuelingComponent.DuelingCharacter = Entity;
+            MarkRequest(Entity, target);
             if (MeshIdentity.IsGhostEntity(target) && Mesh != null)
             {
                 // The other duelist lives on another cell: its owner sets the pair up there and asks the real player.
@@ -72,8 +92,15 @@ namespace MultiplayerARPG.MMO.Mesh
         protected new void CmdAcceptDuelingRequest()
         {
 #if UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES
+            // Kit 1.4.0: a duel that is counting down or running is not accepted again (stopping it here would skip the
+            // loser and the end), and only the duelist who was asked accepts.
+            if (DuelingStartingOrStarted)
+            {
+                GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CANNOT_ACCEPT_DUELING_REQUEST);
+                return;
+            }
             BasePlayerCharacterEntity other = DuelingCharacter;
-            if (other == null)
+            if (!MeshDueling.MayAccept(other != null, _isDuelingRequestSender))
             {
                 GameInstance.ServerGameMessageHandlers.SendGameMessage(ConnectionId, UITextKeys.UI_ERROR_CANNOT_ACCEPT_DUELING_REQUEST);
                 StopDueling();
@@ -117,6 +144,8 @@ namespace MultiplayerARPG.MMO.Mesh
         protected new void CmdDeclineDuelingRequest()
         {
 #if UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES
+            if (DuelingStartingOrStarted)
+                return; // kit 1.4.0: a decline does not end a duel that has begun
             BasePlayerCharacterEntity other = DuelingCharacter;
             if (other != null)
             {

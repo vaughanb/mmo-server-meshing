@@ -2,6 +2,7 @@ using LiteNetLib.Utils;
 
 namespace LiteNetLibManager
 {
+    [System.Serializable]
     public abstract class LiteNetLibSyncElement : LiteNetLibElement, System.IEquatable<LiteNetLibSyncElement>
     {
         public abstract byte ElementType { get; }

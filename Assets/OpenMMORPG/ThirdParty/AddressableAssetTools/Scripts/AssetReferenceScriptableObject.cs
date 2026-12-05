@@ -12,6 +12,7 @@ namespace Insthync.AddressableAssetTools
     /// * API matches base class (LoadAssetAsync & InstantiateAsync).
     /// </summary>
     /// <typeparam name="TScriptableObject"> The scriptable object type.</typeparam>
+    [System.Serializable]
     public class AssetReferenceScriptableObject<TScriptableObject> : AssetReference
         where TScriptableObject : ScriptableObject
     {

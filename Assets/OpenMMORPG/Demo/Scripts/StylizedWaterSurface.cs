@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -18,7 +19,8 @@ namespace MultiplayerARPG
     /// which never matters for anything near enough to be seen splashing. Vertex interpolation across the sea
     /// mesh is ignored too: the swell is 13 m long and the mesh is fine near the shore.
     /// </summary>
-    public static class StylizedWaterSurface
+    [AutoStaticsCleanup]
+    public static partial class StylizedWaterSurface
     {
         private static Material s_material;
         private static int s_frame = -1;

@@ -17,7 +17,8 @@ namespace MultiplayerARPG.MMO
         [Tooltip("Amount of logs to show")]
         public int showLogSize = 20;
 
-#if !UNITY_SERVER || DEVELOPMENT_BUILD
+        // A server keeps the log GUI only in a player built for debugging (DEBUG, outside the editor).
+#if !UNITY_SERVER || (DEBUG && !UNITY_EDITOR)
         private Vector2 _scrollPosition;
         private readonly ConcurrentQueue<LogData> _printingLogs = new ConcurrentQueue<LogData>();
         private bool _logScrollingToBottom;
@@ -27,7 +28,7 @@ namespace MultiplayerARPG.MMO
         public void SetupLogger(string fileName)
         {
             LogManager.LoggerManager = new LoggerManager(new DefaultLoggerFactory($"Logs/{fileName}"));
-#if !UNITY_SERVER || DEVELOPMENT_BUILD
+#if !UNITY_SERVER || (DEBUG && !UNITY_EDITOR)
             _loggingEnabled = true;
 #endif
         }
@@ -44,7 +45,7 @@ namespace MultiplayerARPG.MMO
 
         private void HandleLog(LogType type, string logString)
         {
-#if !UNITY_SERVER || DEVELOPMENT_BUILD
+#if !UNITY_SERVER || (DEBUG && !UNITY_EDITOR)
             if (!_loggingEnabled)
                 return;
             Color color = Color.white;
@@ -90,9 +91,14 @@ namespace MultiplayerARPG.MMO
             }
         }
 
-#if !UNITY_SERVER || DEVELOPMENT_BUILD
+#if !UNITY_SERVER || (DEBUG && !UNITY_EDITOR)
         void OnGUI()
         {
+            // Client instances can keep this component enabled without setting up logging.
+            // Avoid allocating an empty GUILayout tree for every IMGUI event.
+            if (!_loggingEnabled)
+                return;
+
             if (_logScrollingToBottom)
             {
                 _scrollPosition.y = Mathf.Infinity;

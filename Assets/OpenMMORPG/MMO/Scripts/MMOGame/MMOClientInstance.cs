@@ -1,5 +1,6 @@
 ﻿// CE security: #31
 
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using LiteNetLib;
 using LiteNetLib.Utils;
@@ -12,6 +13,7 @@ using System.Net.Sockets;
 namespace MultiplayerARPG.MMO
 {
     [DefaultExecutionOrder(DefaultExecutionOrders.MMO_CLIENT_INSTANCE)]
+    [AutoStaticsCleanup]
     public partial class MMOClientInstance : MonoBehaviour
     {
         public static MMOClientInstance Singleton { get; protected set; }
@@ -40,7 +42,7 @@ namespace MultiplayerARPG.MMO
                 if (loginNetworkManager == null)
                     loginNetworkManager = GetComponentInChildren<LoginNetworkManager>();
                 if (loginNetworkManager == null)
-                    loginNetworkManager = FindFirstObjectByType<LoginNetworkManager>();
+                    loginNetworkManager = FindAnyObjectByType<LoginNetworkManager>();
                 return loginNetworkManager;
             }
         }
@@ -51,7 +53,7 @@ namespace MultiplayerARPG.MMO
                 if (mapNetworkManager == null)
                     mapNetworkManager = GetComponentInChildren<MapNetworkManager>();
                 if (mapNetworkManager == null)
-                    mapNetworkManager = FindFirstObjectByType<MapNetworkManager>();
+                    mapNetworkManager = FindAnyObjectByType<MapNetworkManager>();
                 return mapNetworkManager;
             }
         }
@@ -86,8 +88,11 @@ namespace MultiplayerARPG.MMO
             DontDestroyOnLoad(gameObject);
             Singleton = this;
 
-            // Always accept SSL
+#if UNITY_EDITOR && !NET5_0_OR_GREATER
+            // Mono's ClientWebSocket goes through HttpWebRequest, which uses this callback. CoreCLR (Unity 7) marks
+            // ServicePointManager obsolete (SYSLIB0014): it no longer affects ClientWebSocket, SslStream or HttpClient.
             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback((sender, certificate, chain, policyErrors) => { return true; });
+#endif
         }
 
         private void OnEnable()

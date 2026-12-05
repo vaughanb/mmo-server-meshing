@@ -1,11 +1,13 @@
 using System;
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace LiteNetLibManager.Serialization
 {
     // The object-based registry is needed for runtime types and custom serializers.
     // Generic calls can use typed delegates for the built-ins without boxing values.
+    [NoAutoStaticsCleanup]
     internal static class BuiltInValueCodec<T>
     {
         internal static Action<NetDataWriter, T> Writer;

@@ -3,12 +3,14 @@ using Insthync.UnityRestClient;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace MultiplayerARPG.MMO
 {
-    public static class ConfigManager
+    [AutoStaticsCleanup]
+    public static partial class ConfigManager
     {
         public static string ClientConfigRemoteProdUrl { get; set; } = string.Empty;
         public static ClientConfigData ProdClientConfig { get; set; } = null;

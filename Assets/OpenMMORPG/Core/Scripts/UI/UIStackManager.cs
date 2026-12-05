@@ -1,41 +1,46 @@
 using Insthync.CameraAndInput;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-public class UIStackManager : MonoBehaviour
+namespace MultiplayerARPG
 {
-    public string closeButtonName = "CloseUI";
-    private static Stack<UIStackEntry> s_entries = new Stack<UIStackEntry>();
-
-    private void Awake()
+    [AutoStaticsCleanup]
+    public partial class UIStackManager : MonoBehaviour
     {
-        Clear();
-    }
+        public string closeButtonName = "CloseUI";
+        private static Stack<UIStackEntry> s_entries = new Stack<UIStackEntry>();
 
-    private void Update()
-    {
-        if (InputManager.GetButtonDown(closeButtonName))
+        private void Awake()
         {
-            UIStackEntry entry;
-            while (s_entries.Count > 0)
+            Clear();
+        }
+
+        private void Update()
+        {
+            if (InputManager.GetButtonDown(closeButtonName))
             {
-                entry = s_entries.Pop();
-                if (entry != null)
+                UIStackEntry entry;
+                while (s_entries.Count > 0)
                 {
-                    entry.Hide();
-                    break;
+                    entry = s_entries.Pop();
+                    if (entry != null)
+                    {
+                        entry.Hide();
+                        break;
+                    }
                 }
             }
         }
-    }
 
-    public void Clear()
-    {
-        s_entries.Clear();
-    }
+        public void Clear()
+        {
+            s_entries.Clear();
+        }
 
-    public static void Add(UIStackEntry entry)
-    {
-        s_entries.Push(entry);
+        public static void Add(UIStackEntry entry)
+        {
+            s_entries.Push(entry);
+        }
     }
 }

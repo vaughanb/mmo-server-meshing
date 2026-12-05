@@ -1,12 +1,14 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace UtilsComponents
 {
     [DefaultExecutionOrder(1000)]
-    public class OnEnableEvent : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class OnEnableEvent : MonoBehaviour
     {
         public static List<OnEnableEvent> checkPoints = new List<OnEnableEvent>();
 

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -11,6 +12,7 @@ namespace MultiplayerARPG.GameData.Model.Playables
     /// <summary>
     /// NOTE: Set its name to default playable behaviour, in the future I might make it able to customize character model's playable behaviour
     /// </summary>
+    [AutoStaticsCleanup]
     public partial class AnimationPlayableBehaviour : PlayableBehaviour
     {
         public static class StateHash
@@ -435,8 +437,7 @@ namespace MultiplayerARPG.GameData.Model.Playables
                     return 0f;
 
                 // Destroy playing state
-                if (ActionLayerMixer.IsValid())
-                    ActionLayerMixer.Destroy();
+                RemoveFromMixer();
 
                 ActionLayerMixer = AnimationMixerPlayable.Create(behaviour.Graph, 1);
                 if (_layer >= behaviour.LayerMixer.GetInputCount())
@@ -528,10 +529,15 @@ namespace MultiplayerARPG.GameData.Model.Playables
                     _playingActionState = PlayingActionState.Stopping;
             }
 
+            /// <summary>
+            /// Destroys the action's mixer and the clip it plays. Destroying the mixer alone leaves its clip in the
+            /// graph, where nothing can reach it: one for every attack, skill, hit and pickup the character plays,
+            /// until the character itself is destroyed
+            /// </summary>
             public void RemoveFromMixer()
             {
                 if (ActionLayerMixer.IsValid())
-                    ActionLayerMixer.Destroy();
+                    ActionLayerMixer.GetGraph().DestroySubgraph(ActionLayerMixer);
             }
         }
 

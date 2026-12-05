@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -7,7 +8,8 @@ using UnityEngine.InputSystem.Controls;
 
 namespace Insthync.CameraAndInput
 {
-    public static class InputManager
+    [AutoStaticsCleanup]
+    public static partial class InputManager
     {
         private static Dictionary<string, SimulateButton> simulateInputs = new Dictionary<string, SimulateButton>();
         private static Dictionary<KeyCode, SimulateButton> simulateKeys = new Dictionary<KeyCode, SimulateButton>();

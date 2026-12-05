@@ -38,6 +38,14 @@ namespace MultiplayerARPG
                 sliderGage.value = 0;
             await UniTask.Yield();
             AsyncOperation asyncOp = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            if (asyncOp == null)
+            {
+                // Unity refused the scene and has logged why. Take the loading screen down rather than leave it at 0%.
+                if (rootObject != null)
+                    rootObject.SetActive(false);
+                GameInstance.LogSceneNotLoaded(sceneName);
+                return;
+            }
             while (!asyncOp.isDone)
             {
                 if (uiTextProgress != null)

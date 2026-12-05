@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class MapMarkerManager
+    [AutoStaticsCleanup]
+    public partial class MapMarkerManager
     {
         private static readonly Dictionary<string, IMapMarker> s_allMarkers = new Dictionary<string, IMapMarker>();
         public static IReadOnlyDictionary<string, IMapMarker> AllMarkers => s_allMarkers;

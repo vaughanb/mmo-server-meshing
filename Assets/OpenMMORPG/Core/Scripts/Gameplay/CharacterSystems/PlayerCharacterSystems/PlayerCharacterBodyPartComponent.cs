@@ -124,6 +124,10 @@ namespace MultiplayerARPG
 
         private BaseCharacterModel[] _models;
         private bool _isInitialized = false;
+        // The material copies this component made to colour a body part, by the renderer which wears them.
+        // Unity does not free a material with the renderer which uses it, so they are destroyed here
+        private readonly Dictionary<Renderer, List<Material>> _ownMaterials = new Dictionary<Renderer, List<Material>>();
+        private readonly List<Renderer> _ownMaterialRenderers = new List<Renderer>();
 
         private bool Applying
         {
@@ -165,6 +169,7 @@ namespace MultiplayerARPG
         {
             ClearEvents();
             Applying = false;
+            DestroyOwnMaterials(false);
             if (_models != null && _models.Length > 0)
             {
                 for (int i = 0; i < _models.Length; ++i)
@@ -384,7 +389,7 @@ namespace MultiplayerARPG
             int indexOfModelColorSetting = model.indexOfModel;
             if (indexOfModelColorSetting >= colorOption.modelColorSettings.Length)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Debug.LogError("Invalid index of model color setting, will use the latest one. This message won't be written in build to improve performance", this);
 #endif
                 indexOfModelColorSetting = colorOption.modelColorSettings.Length - 1;
@@ -432,17 +437,83 @@ namespace MultiplayerARPG
             Renderer renderer = modelObject.GetComponentInChildren<Renderer>();
             if (renderer != null)
             {
-                renderer.materials = materials;
-                for (int i = 0; i < renderer.materials.Length; ++i)
+                // The copies made for renderers which are gone, and the ones this renderer wore until now
+                DestroyOwnMaterials(true);
+                DestroyOwnMaterialsOf(renderer);
+                // Reading `renderer.materials` copies every material of the renderer, and the copies stay in memory
+                // after the renderer is destroyed, on a server until it stops. So only the materials which get
+                // a texture or a colour of their own are copied, and this component keeps them to destroy them
+                Material[] applyingMaterials = new Material[materials.Length];
+                List<Material> ownMaterials = null;
+                for (int i = 0; i < materials.Length; ++i)
                 {
-                    if (i >= properties.Length)
-                        break;
+                    applyingMaterials[i] = materials[i];
+                    if (i >= properties.Length || materials[i] == null)
+                        continue;
                     MaterialPropertiesSetting property = properties[i];
+                    if (!property.applyMaterialTexture && !property.applyMaterialColor)
+                        continue;
+                    Material ownMaterial = new Material(materials[i]);
                     if (property.applyMaterialTexture)
-                        renderer.materials[i].SetTexture(property.materialTextureProperty, property.materialTexture);
+                        ownMaterial.SetTexture(property.materialTextureProperty, property.materialTexture);
                     if (property.applyMaterialColor)
-                        renderer.materials[i].SetColor(property.materialColorProperty, property.useUpperLevelMaterialColorSetting ? upperLevelColorSetting : property.materialColor);
+                        ownMaterial.SetColor(property.materialColorProperty, property.useUpperLevelMaterialColorSetting ? upperLevelColorSetting : property.materialColor);
+                    applyingMaterials[i] = ownMaterial;
+                    if (ownMaterials == null)
+                        ownMaterials = new List<Material>();
+                    ownMaterials.Add(ownMaterial);
                 }
+                renderer.sharedMaterials = applyingMaterials;
+                if (ownMaterials != null)
+                {
+                    _ownMaterials[renderer] = ownMaterials;
+                    _ownMaterialRenderers.Add(renderer);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Destroys the material copies made for a renderer
+        /// </summary>
+        private void DestroyOwnMaterialsOf(Renderer renderer)
+        {
+            if (!_ownMaterials.TryGetValue(renderer, out List<Material> ownMaterials))
+                return;
+            _ownMaterials.Remove(renderer);
+            _ownMaterialRenderers.Remove(renderer);
+            DestroyMaterials(ownMaterials);
+        }
+
+        /// <summary>
+        /// Destroys the material copies made for every renderer, or only for the renderers which were destroyed
+        /// </summary>
+        private void DestroyOwnMaterials(bool onlyOfDestroyedRenderers)
+        {
+            for (int i = _ownMaterialRenderers.Count - 1; i >= 0; --i)
+            {
+                Renderer renderer = _ownMaterialRenderers[i];
+                if (onlyOfDestroyedRenderers && renderer != null)
+                    continue;
+                _ownMaterialRenderers.RemoveAt(i);
+                // A destroyed renderer still finds its entry: it keeps its instance ID, which is what the dictionary compares
+                if (_ownMaterials.TryGetValue(renderer, out List<Material> ownMaterials))
+                {
+                    _ownMaterials.Remove(renderer);
+                    DestroyMaterials(ownMaterials);
+                }
+            }
+        }
+
+        private static void DestroyMaterials(List<Material> materials)
+        {
+            for (int i = 0; i < materials.Count; ++i)
+            {
+                if (materials[i] == null)
+                    continue;
+                if (Application.isPlaying)
+                    Destroy(materials[i]);
+                else
+                    DestroyImmediate(materials[i]);
             }
         }
 
@@ -485,11 +556,12 @@ namespace MultiplayerARPG
 			Renderer renderer = materialModelIndex.renderer;
 			if (renderer != null)
 			{
-				Material[] updatedMaterials = renderer.materials;
+				// Not `renderer.materials`: reading it copies every material, and the copies are never freed
+				Material[] updatedMaterials = renderer.sharedMaterials;
 				if (materialModelIndex.materialIndex < updatedMaterials.Length)
 					updatedMaterials[materialModelIndex.materialIndex] = materials[0];
 
-				renderer.materials = updatedMaterials;
+				renderer.sharedMaterials = updatedMaterials;
 			}
 		}
     }

@@ -1,7 +1,9 @@
 ﻿using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public partial struct CharacterQuest
     {
         public Quest GetQuest()

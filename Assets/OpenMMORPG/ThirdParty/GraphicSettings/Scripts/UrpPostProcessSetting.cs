@@ -1,10 +1,12 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Insthync.GraphicSettings
 {
-    public class UrpPostProcessSetting : MonoBehaviour, IGraphicSetting
+    [AutoStaticsCleanup]
+    public partial class UrpPostProcessSetting : MonoBehaviour, IGraphicSetting
     {
         public enum Setting : int
         {
@@ -80,7 +82,11 @@ namespace Insthync.GraphicSettings
         {
             CurrentSetting = setting;
             bool enabled = setting == Setting.On;
+#if UNITY_6000_4_OR_NEWER
+            Volume[] volumes = FindObjectsByType<Volume>();
+#else
             Volume[] volumes = FindObjectsByType<Volume>(FindObjectsSortMode.None);
+#endif
             foreach (Volume volume in volumes)
             {
                 volume.enabled = enabled;

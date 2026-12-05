@@ -156,7 +156,7 @@ namespace MultiplayerARPG.MMO.Mesh
         {
             if (!OwnsFrameRate)
                 return;
-            if (FindFirstObjectByType<ServerMeshRates>() != null)
+            if (FindAnyObjectByType<ServerMeshRates>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] Rates");
             DontDestroyOnLoad(go);

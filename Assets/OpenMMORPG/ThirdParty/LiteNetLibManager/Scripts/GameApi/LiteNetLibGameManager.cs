@@ -5,6 +5,7 @@ using LiteNetLib.Utils;
 using System;
 using System.Collections.Generic;
 using System.Net.Sockets;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if !DISABLE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
@@ -16,6 +17,7 @@ using UnityEngine.SceneManagement;
 namespace LiteNetLibManager
 {
     [RequireComponent(typeof(LiteNetLibAssets))]
+    [NoAutoStaticsCleanup]
     public partial class LiteNetLibGameManager : LiteNetLibManager
     {
         public struct ServerSceneLoadingInfo

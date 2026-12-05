@@ -1,8 +1,10 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class AnimatorHandle : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class AnimatorHandle : MonoBehaviour
     {
         private uint _id = 0;
         public uint Id

@@ -1,10 +1,12 @@
 ﻿using Insthync.AddressableAssetTools;
 using Insthync.UnityEditorUtils;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
     [System.Serializable]
+    [NoAutoStaticsCleanup]
     public partial class Buff
     {
         public static readonly Buff Empty = new Buff();

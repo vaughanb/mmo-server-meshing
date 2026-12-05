@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Insthync.CameraAndInput
 {
-    public static class MobileInputToggleInstanceManager
+    [AutoStaticsCleanup]
+    public static partial class MobileInputToggleInstanceManager
     {
         private static HashSet<IMobileInputToggle> _instances = new HashSet<IMobileInputToggle>();
 

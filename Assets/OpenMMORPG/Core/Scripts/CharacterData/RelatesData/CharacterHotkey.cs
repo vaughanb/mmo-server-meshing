@@ -1,7 +1,9 @@
 ﻿using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public partial struct CharacterHotkey
     {
         public static CharacterHotkey Create(string hotkeyId, CharacterItem characterItem)

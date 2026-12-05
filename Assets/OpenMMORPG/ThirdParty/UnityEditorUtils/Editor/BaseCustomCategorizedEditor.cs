@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
 namespace Insthync.UnityEditorUtils.Editor
 {
+    [NoAutoStaticsCleanup]
     public class BaseCustomCategorizedEditor : BaseCustomEditor
     {
         public const string UNCATEGORIZED_HEADER = "Uncategorized";

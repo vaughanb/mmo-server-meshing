@@ -1,8 +1,10 @@
-﻿using UnityEngine;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class EditorGlobalData
     {
         private static EditorSettings s_settingsInstance = null;

@@ -260,7 +260,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 if (identity == null) continue;
                 BaseGameEntity entity = identity.GetComponent<BaseGameEntity>();
                 if (entity == null) continue;
-                int key = entity.GetInstanceID();
+                int key = MeshObjectId.Of(entity);
                 Vector3 pos = entity.EntityTransform.position;
                 if (!_tracked.TryGetValue(key, out Tracked t))
                 {
@@ -329,7 +329,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private Vector3 VelocityOf(BaseGameEntity entity)
         {
-            return entity != null && _tracked.TryGetValue(entity.GetInstanceID(), out Tracked t) ? t.velocity : Vector3.zero;
+            return entity != null && _tracked.TryGetValue(MeshObjectId.Of(entity), out Tracked t) ? t.velocity : Vector3.zero;
         }
 
         #region Seamless strategy (visual stand-ins)
@@ -381,7 +381,7 @@ namespace MultiplayerARPG.MMO.Mesh
                     mb.enabled = false;
                     if (mb is IGameplayCameraController || mb is IMinimapCameraController) disabledCamera.Add(mb); else disabledInput.Add(mb);
                 }
-                foreach (MonoBehaviour mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                foreach (MonoBehaviour mb in GenericUtils.FindObjects<MonoBehaviour>())
                 {
                     if (mb == null || !mb.enabled) continue;
                     if (mb is IGameplayCameraController || mb is IMinimapCameraController) { mb.enabled = false; disabledCamera.Add(mb); }
@@ -408,7 +408,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 cameraAnchor.SetPositionAndRotation(oldTarget.position, oldTarget.rotation);
                 if (localStandIn != null && localStandIn.go != null)
                     cameraAnchor.SetParent(localStandIn.go.transform, true);
-                foreach (FollowCameraControls cam in FindObjectsByType<FollowCameraControls>(FindObjectsSortMode.None))
+                foreach (FollowCameraControls cam in GenericUtils.FindObjects<FollowCameraControls>())
                 {
                     if (cam == null) continue;
                     if (cam.target != null && cam.target != oldTarget && !IsPartOf(cam.target, prevEntity)) continue;
@@ -903,7 +903,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private static BasePlayerCharacterEntity FindNewOwnedEntity(BasePlayerCharacterEntity prevEntity)
         {
-            foreach (BasePlayerCharacterEntity e in FindObjectsByType<BasePlayerCharacterEntity>(FindObjectsSortMode.None))
+            foreach (BasePlayerCharacterEntity e in GenericUtils.FindObjects<BasePlayerCharacterEntity>())
             {
                 if (e != null && e.IsOwnerClient && !ReferenceEquals(e, prevEntity))
                     return e;
@@ -915,7 +915,7 @@ namespace MultiplayerARPG.MMO.Mesh
         private int RetireMatchedStandIns(List<StandIn> standIns)
         {
             int alive = 0;
-            BaseGameEntity[] entities = FindObjectsByType<BaseGameEntity>(FindObjectsSortMode.None);
+            BaseGameEntity[] entities = GenericUtils.FindObjects<BaseGameEntity>();
             for (int i = 0; i < standIns.Count; ++i)
             {
                 StandIn s = standIns[i];

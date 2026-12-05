@@ -68,6 +68,17 @@ namespace MultiplayerARPG
         }
 #endif
 
+        /// <summary>
+        /// For a scene that <c>SceneManager.LoadSceneAsync</c> refused, returning no operation.
+        /// Unity has already logged why, most often that the scene is not in the scene list of the active build profile.
+        /// This says what that means for the game and where to fix it.
+        /// </summary>
+        public static void LogSceneNotLoaded(string sceneName)
+        {
+            Debug.LogError($"[GameInstance] Could not load the scene '{sceneName}', so the game stays in '{SceneManager.GetActiveScene().name}'. " +
+                "A scene is loaded by name, so it has to be in the scene list of the active build profile (File > Build Profiles).");
+        }
+
         public async void LoadHomeScene()
         {
             await LoadHomeSceneTask();
@@ -111,7 +122,11 @@ namespace MultiplayerARPG
                 }
                 else
                 {
-                    await SceneManager.LoadSceneAsync(scene).ToUniTask();
+                    AsyncOperation asyncOp = SceneManager.LoadSceneAsync(scene);
+                    if (asyncOp == null)
+                        LogSceneNotLoaded(scene);
+                    else
+                        await asyncOp.ToUniTask();
                 }
             }
         }

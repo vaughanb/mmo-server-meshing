@@ -43,7 +43,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 return;
             if (!ServerMeshSpaceTags.Enabled)
                 return; // the parse error is logged by the seam
-            if (FindFirstObjectByType<ServerMeshSpaces>() != null)
+            if (FindAnyObjectByType<ServerMeshSpaces>() != null)
                 return;
             GameObject go = new GameObject(SpacesObjectName);
             DontDestroyOnLoad(go);
@@ -141,7 +141,7 @@ namespace MultiplayerARPG.MMO.Mesh
         /// <summary>The first harvestable prefab of the map's harvestable spawn areas, inactive included, in hierarchy order.</summary>
         private static HarvestableEntity FindContentPrefab(out int areaCount)
         {
-            HarvestableSpawnArea[] areas = FindObjectsByType<HarvestableSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            HarvestableSpawnArea[] areas = GenericUtils.FindObjects<HarvestableSpawnArea>(FindObjectsInactive.Include);
             areaCount = areas.Length;
             string[] keys = new string[areas.Length];
             for (int i = 0; i < areas.Length; ++i)

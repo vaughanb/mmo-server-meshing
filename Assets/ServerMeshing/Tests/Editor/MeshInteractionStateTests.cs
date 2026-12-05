@@ -94,19 +94,82 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
         private static readonly StorageId Chest = new StorageId(StorageType.Building, "chest-1");
 
         [Test]
-        public void ItemsUpdated_ForAStorageNobodyOpenedHere_IsNotPassedOn()
+        public void ItemsUpdated_IsLeftToTheKit_WhichIgnoresAStorageNobodyHasOpen()
         {
+            // The kit threw for a storage nobody had opened on the cell until 1.5.3, and the wrapper guarded it with a
+            // set of every storage ever opened. The kit returns now, so the wrapper keeps nothing and passes it on.
             FakeKit kit = new FakeKit();
             MeshServerStorageHandlers mesh = new MeshServerStorageHandlers(kit);
 
             mesh.NotifyStorageItemsUpdated(StorageType.Player, "user-1");
-            Assert.AreEqual(0, kit.Notifies);
-            Assert.AreEqual(1, mesh.Guarded);
+            Assert.AreEqual(1, kit.Notifies);
 
             mesh.OpenStorage(1, null, null, Player);
             mesh.NotifyStorageItemsUpdated(StorageType.Player, "user-1");
-            Assert.AreEqual(1, kit.Notifies);
-            Assert.AreEqual(1, mesh.Guarded);
+            Assert.AreEqual(2, kit.Notifies);
+        }
+
+        [Test]
+        public void Forgetting_WithHandlersWhichAreNotTheKitsOwn_DoesNothing()
+        {
+            MeshServerStorageHandlers mesh = new MeshServerStorageHandlers(new FakeKit());
+
+            Assert.IsFalse(mesh.ForgetPlayerStorage("user-1"));
+            Assert.AreEqual(0, mesh.ForgetUnusedGuildStorages(null, null));
+        }
+
+        [Test]
+        public void APlayersStorage_IsForgottenThroughTheWrapper()
+        {
+            GameObject go = new GameObject("kit storage handlers");
+            try
+            {
+                MMOServerStorageHandlers kit = go.AddComponent<MMOServerStorageHandlers>();
+                MeshServerStorageHandlers mesh = new MeshServerStorageHandlers(kit);
+                mesh.SetStorageItems(Player, new List<CharacterItem>());
+                mesh.SetStorageItems(new StorageId(StorageType.Player, "user-2"), new List<CharacterItem>());
+
+                Assert.IsTrue(mesh.ForgetPlayerStorage("user-1"));
+
+                Assert.IsFalse(mesh.GetAllStorageItems().ContainsKey(Player));
+                Assert.IsTrue(mesh.GetAllStorageItems().ContainsKey(new StorageId(StorageType.Player, "user-2")));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void GuildStorages_AreForgottenWhenNobodyOfTheGuildIsHere_AndNothingWritesThem()
+        {
+            GameObject go = new GameObject("kit storage handlers");
+            try
+            {
+                MMOServerStorageHandlers kit = go.AddComponent<MMOServerStorageHandlers>();
+                MeshServerStorageHandlers mesh = new MeshServerStorageHandlers(kit);
+                StorageId inUse = new StorageId(StorageType.Guild, "12");
+                StorageId busy = new StorageId(StorageType.Guild, "13");
+                StorageId unused = new StorageId(StorageType.Guild, "14");
+                StorageId notAGuildId = new StorageId(StorageType.Guild, "not-a-number");
+                foreach (StorageId id in new[] { inUse, busy, unused, notAGuildId, Player, Chest })
+                    mesh.SetStorageItems(id, new List<CharacterItem>());
+
+                int forgotten = mesh.ForgetUnusedGuildStorages(id => id.Equals(busy), guildId => guildId == 12);
+
+                Assert.AreEqual(1, forgotten);
+                IDictionary<StorageId, List<CharacterItem>> left = mesh.GetAllStorageItems();
+                Assert.IsFalse(left.ContainsKey(unused));
+                Assert.IsTrue(left.ContainsKey(inUse));
+                Assert.IsTrue(left.ContainsKey(busy));
+                Assert.IsTrue(left.ContainsKey(notAGuildId));
+                Assert.IsTrue(left.ContainsKey(Player));
+                Assert.IsTrue(left.ContainsKey(Chest));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         [Test]
@@ -116,8 +179,10 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
             MeshServerStorageHandlers mesh = new MeshServerStorageHandlers(kit);
             mesh.OpenStorage(1, null, null, Player);
             Assert.AreEqual(1, kit.Opens, "the kit still answers the client");
-            mesh.NotifyStorageItemsUpdated(StorageType.Player, "user-1");
-            Assert.AreEqual(0, kit.Notifies);
+            // What the wrapper counts as open is what a hop carries
+            mesh.BeginHandoff(1);
+            mesh.CloseAllStorages(1);
+            Assert.IsNull(mesh.TakeCarried(1), "a refused open is not open: a hop carries nothing");
         }
 
         [Test]
@@ -240,8 +305,10 @@ namespace MultiplayerARPG.MMO.Mesh.Tests
             mesh.OpenStorage(1, null, null, Player);
             mesh.ClearStorage();
             Assert.AreEqual(1, kit.Clears);
-            mesh.NotifyStorageItemsUpdated(StorageType.Player, "user-1");
-            Assert.AreEqual(0, kit.Notifies);
+            // What the wrapper still counts as open is what a hop would carry
+            mesh.BeginHandoff(1);
+            mesh.CloseAllStorages(1);
+            Assert.IsNull(mesh.TakeCarried(1), "nothing is open after a clear");
         }
     }
 }

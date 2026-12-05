@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace OpenMMORPG.KitUpdater
     /// in batch mode, in a kit with no manifest (a git checkout, or one installed from an older release), or for a test build.
     /// </summary>
     [InitializeOnLoad]
+    [NoAutoStaticsCleanup]
     public static class KitUpdateCheck
     {
         private const string SettingKey = "OpenMMORPG.KitUpdater.DailyCheck";

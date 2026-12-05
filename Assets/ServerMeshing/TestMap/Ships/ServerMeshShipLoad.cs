@@ -84,14 +84,14 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", (bot ? "Bot ships error: " : "Ships error: ") + MeshStateSender.CleanForLog(error));
                 return;
             }
-            if (bot && FindFirstObjectByType<ServerMeshShipWatch>() == null)
+            if (bot && FindAnyObjectByType<ServerMeshShipWatch>() == null)
             {
                 GameObject watch = new GameObject(ServerMeshShipWatch.WatchObjectName);
                 DontDestroyOnLoad(watch);
                 watch.AddComponent<ServerMeshShipWatch>().Setup(settings);
                 Logging.Log("Mesh", $"Bot ships: watching wire {WireName(settings.Wire)} seed {settings.Seed} scale {ScaleText(settings.Scale)}");
             }
-            if (!ConfigReader.IsArgsProvided(args, ProcessArguments.ARG_START_MAP_SERVER) || FindFirstObjectByType<ServerMeshShipLoad>() != null)
+            if (!ConfigReader.IsArgsProvided(args, ProcessArguments.ARG_START_MAP_SERVER) || FindAnyObjectByType<ServerMeshShipLoad>() != null)
                 return;
             GameObject go = new GameObject(LoadObjectName);
             DontDestroyOnLoad(go);

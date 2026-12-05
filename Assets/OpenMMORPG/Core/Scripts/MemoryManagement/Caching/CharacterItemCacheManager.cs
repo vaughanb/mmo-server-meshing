@@ -1,7 +1,9 @@
 using Unity.Profiling;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class CharacterItemCacheManager : BaseCacheManager<CharacterItem, CharacterItemCacheData>
     {
         protected static ProfilerMarker s_profilerMarker = new ProfilerMarker("CharacterItemCacheManager");

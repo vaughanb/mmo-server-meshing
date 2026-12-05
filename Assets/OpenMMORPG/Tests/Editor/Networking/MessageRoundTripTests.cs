@@ -7,6 +7,7 @@ using LiteNetLib.Utils;
 using MultiplayerARPG;
 using MultiplayerARPG.MMO;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace OpenMMORPG.Tests
 {
@@ -24,6 +25,7 @@ namespace OpenMMORPG.Tests
     /// The branches the filler does not take are tested by hand in MessageBranchTests.
     /// </summary>
     [Category(TestCategories.Logic)]
+    [NoAutoStaticsCleanup]
     public partial class MessageRoundTripTests : KitTestFixture
     {
         private const string BranchOnly = "written only for some values of the message's type field; every branch is in MessageBranchTests";

@@ -95,7 +95,7 @@ namespace MultiplayerARPG
         protected float _updateMarkerCountdown;
         protected BaseMapInfo _currentMapInfo;
         protected List<MarkerData> _markers = new List<MarkerData>();
-        protected Dictionary<int, Queue<RectTransform>> _markersPool = new Dictionary<int, Queue<RectTransform>>();
+        protected Dictionary<RectTransform, Queue<RectTransform>> _markersPool = new Dictionary<RectTransform, Queue<RectTransform>>();
         protected Dictionary<string, MapMarkerPrefabData> _cachedMapMarkerPrefabs;
         public Dictionary<string, MapMarkerPrefabData> CachedMapMarkerPrefabs
         {
@@ -485,11 +485,10 @@ namespace MultiplayerARPG
         {
             if (prefab == null)
                 return null;
-            int prefabInstanceID = prefab.GetInstanceID();
-            if (!_markersPool.TryGetValue(prefabInstanceID, out Queue<RectTransform> instances))
+            if (!_markersPool.TryGetValue(prefab, out Queue<RectTransform> instances))
             {
                 instances = new Queue<RectTransform>();
-                _markersPool[prefabInstanceID] = instances;
+                _markersPool[prefab] = instances;
             }
             RectTransform instance;
             if (instances.Count > 0)
@@ -508,8 +507,7 @@ namespace MultiplayerARPG
         {
             if (prefab == null)
                 return;
-            int prefabInstanceID = prefab.GetInstanceID();
-            if (!_markersPool.TryGetValue(prefabInstanceID, out Queue<RectTransform> instances))
+            if (!_markersPool.TryGetValue(prefab, out Queue<RectTransform> instances))
                 return;
             instances.Enqueue(instance);
             instance.gameObject.SetActive(false);

@@ -1,9 +1,11 @@
-﻿using UnityEngine;
+﻿using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 using System.Collections.Generic;
 
 namespace MultiplayerARPG
 {
     [DisallowMultipleComponent]
+    [AutoStaticsCleanup]
     public abstract partial class BaseUISceneGameplay : MonoBehaviour, IItemUIVisibilityManager, IItemsContainerUIVisibilityManager
     {
         public static BaseUISceneGameplay Singleton { get; private set; }

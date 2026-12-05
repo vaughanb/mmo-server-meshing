@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -8,6 +9,7 @@ namespace XNodeEditor {
     public enum NoodlePath { Curvy, Straight, Angled, ShaderLab }
     public enum NoodleStroke { Full, Dashed }
 
+    [NoAutoStaticsCleanup]
     public static class NodeEditorPreferences {
 
         /// <summary> The last editor we checked. This should be the one we modify </summary>

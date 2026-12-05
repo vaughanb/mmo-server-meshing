@@ -2,10 +2,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace LiteNetLibManager
 {
+    [Serializable]
+    [NoAutoStaticsCleanup]
     public abstract class LiteNetLibSyncList : LiteNetLibSyncElement
     {
         public override byte ElementType => SyncElementTypes.SyncList;
@@ -39,6 +42,7 @@ namespace LiteNetLibManager
         internal abstract void WriteFullStateAsOperations(NetDataWriter writer);
     }
 
+    [Serializable]
     public class LiteNetLibSyncList<TType> : LiteNetLibSyncList, IList<TType>
     {
         protected struct OperationEntry

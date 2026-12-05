@@ -39,7 +39,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogWarning("Mesh", $"AOI timing: {ENV_AOI_TIMING}=1 is ignored in the editor; nothing installed");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshTimedAoiInstaller>() != null)
+            if (FindAnyObjectByType<ServerMeshTimedAoiInstaller>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] TimedAoiInstaller");
             DontDestroyOnLoad(go);

@@ -1,11 +1,13 @@
 ﻿using LiteNetLib.Utils;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace LiteNetLibManager
 {
+    [NoAutoStaticsCleanup]
     public class LiteNetLibTransform : LiteNetLibBehaviour
     {
         private static readonly NetDataWriter s_ExtraWriter = new NetDataWriter();

@@ -2,11 +2,13 @@
 
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO
 {
-    public class UIMmoCentralAckLoading : MonoBehaviour
+    [AutoStaticsCleanup]
+    public partial class UIMmoCentralAckLoading : MonoBehaviour
     {
         public static UIMmoCentralAckLoading Singleton { get; private set; }
         public GameObject rootObject;

@@ -346,7 +346,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             s_layoutSeq = seq;
             s_layoutRefusalMirrored = false;
             AppendLayoutStatus(ServerMeshLayoutCommandFile.SubmittedLine(seq, line));
-            MeshCentralNetworkManager central = UnityEngine.Object.FindFirstObjectByType<MeshCentralNetworkManager>();
+            MeshCentralNetworkManager central = UnityEngine.Object.FindAnyObjectByType<MeshCentralNetworkManager>();
             if (central == null)
             {
                 AppendLayoutStatus(ServerMeshLayoutCommandFile.RefusalLine(seq, "no central server in this Play"));

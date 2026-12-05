@@ -4,6 +4,7 @@ namespace MultiplayerARPG
 {
     public partial class BasePlayerCharacterEntity
     {
+        [System.NonSerialized]
         public NativeHashMap<uint, byte> EntityCompressionModes;
 
         protected override bool CanMove_Implementation()

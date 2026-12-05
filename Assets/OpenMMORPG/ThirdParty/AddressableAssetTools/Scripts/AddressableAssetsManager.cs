@@ -2,6 +2,7 @@
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.AddressableAssets.ResourceLocators;
@@ -12,7 +13,8 @@ using UnityEngine.SceneManagement;
 
 namespace Insthync.AddressableAssetTools
 {
-    public static class AddressableAssetsManager
+    [AutoStaticsCleanup]
+    public static partial class AddressableAssetsManager
     {
         private sealed class PendingLoad
         {
@@ -153,7 +155,7 @@ namespace Insthync.AddressableAssetTools
             // Check if the asset is actually marked as Addressable
             if (!assetRef.IsDataValid())
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Debug.LogWarning($"Asset is not marked as Addressable: {runtimeKey}. Ignoring load.");
 #endif
                 return null;
@@ -198,7 +200,7 @@ namespace Insthync.AddressableAssetTools
             }
             catch (System.Exception ex)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Debug.LogError($"Failed to load addressable asset asynchronously: {runtimeKey}, {ex.Message}\n{ex.StackTrace}");
 #endif
                 if (handler.IsValid())
@@ -225,7 +227,7 @@ namespace Insthync.AddressableAssetTools
             // Check if the asset is actually marked as Addressable
             if (!assetRef.IsDataValid())
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Debug.LogWarning($"Asset is not marked as Addressable: {runtimeKey}. Ignoring load.");
 #endif
                 return null;
@@ -242,7 +244,7 @@ namespace Insthync.AddressableAssetTools
             }
             catch (System.Exception ex)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Debug.LogError($"Failed to load addressable asset: {runtimeKey}, {ex.Message}\n{ex.StackTrace}");
 #endif
                 if (handler.IsValid())
@@ -574,7 +576,7 @@ namespace Insthync.AddressableAssetTools
                     Addressables.Release(handle);
             }
             s_loadedAssets.Remove(runtimeKey);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
             Debug.Log($"Released addressable asset: {runtimeKey}");
 #endif
         }

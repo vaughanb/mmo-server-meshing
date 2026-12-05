@@ -1,9 +1,11 @@
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public static class GuildRequestNotificationCacheManager
+    [AutoStaticsCleanup]
+    public static partial class GuildRequestNotificationCacheManager
     {
         public static float CACHE_EXPIRE_DURATION = 30f;
         private static int s_amount = 0;

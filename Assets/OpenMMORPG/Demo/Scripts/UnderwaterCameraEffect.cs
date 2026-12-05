@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -43,6 +44,7 @@ namespace MultiplayerARPG
     /// two fighting, and no execution order has to be agreed between them.
     /// </summary>
     [RequireComponent(typeof(Camera))]
+    [NoAutoStaticsCleanup]
     public class UnderwaterCameraEffect : MonoBehaviour
     {
         [Tooltip("The colour the water fogs to. Also the camera's background while under.")]

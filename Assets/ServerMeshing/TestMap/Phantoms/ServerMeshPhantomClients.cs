@@ -470,7 +470,7 @@ namespace MultiplayerARPG.MMO.Mesh
 
         private static Vector2[] WarpPortalPoints()
         {
-            WarpPortalEntity[] portals = FindObjectsByType<WarpPortalEntity>(FindObjectsSortMode.None);
+            WarpPortalEntity[] portals = GenericUtils.FindObjects<WarpPortalEntity>();
             Vector2[] points = new Vector2[portals.Length];
             for (int i = 0; i < portals.Length; ++i)
             {

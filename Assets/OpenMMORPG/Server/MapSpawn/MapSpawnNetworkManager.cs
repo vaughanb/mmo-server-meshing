@@ -55,7 +55,7 @@ namespace MultiplayerARPG.MMO
         public List<BaseMapInfo> spawningMaps = new List<BaseMapInfo>();
         public List<SpawnAllocateMapData> spawningAllocateMaps = new List<SpawnAllocateMapData>();
 #endif
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
         public List<string> spawningMapByNames = new List<string>();
         public List<SpawnAllocateMapByNameData> spawningAllocateMapByNames = new List<SpawnAllocateMapByNameData>();
 #endif
@@ -110,7 +110,7 @@ namespace MultiplayerARPG.MMO
             }
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public ClusterClient ClusterClient { get; private set; }
 #endif
         public string ClusterServerAddress { get { return clusterServerAddress; } }
@@ -121,7 +121,7 @@ namespace MultiplayerARPG.MMO
         public string RefId { get { return string.Empty; } }
         public CentralServerPeerType PeerType { get { return CentralServerPeerType.MapSpawnServer; } }
 
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
         public MapSpawnNetworkManager() : base()
         {
             Initialize();
@@ -142,7 +142,7 @@ namespace MultiplayerARPG.MMO
             maxConnections = int.MaxValue;
             if (spawningChannelIds == null || spawningChannelIds.Count == 0)
                 spawningChannelIds = new List<string>() { DEFAULT_CHANNEL_ID };
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             ClusterClient = new ClusterClient(this);
             ClusterClient.onResponseAppServerRegister = OnResponseAppServerRegister;
             ClusterClient.RegisterRequestHandler<RequestSpawnMapMessage, ResponseSpawnMapMessage>(MMORequestTypes.SpawnMap, HandleRequestSpawnMap);
@@ -178,7 +178,7 @@ namespace MultiplayerARPG.MMO
             }
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void OnStartServer()
         {
             this.InvokeInstanceDevExtMethods("OnStartServer");
@@ -189,7 +189,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         public override void OnStopServer()
         {
             ClusterClient.OnAppStop();
@@ -211,7 +211,7 @@ namespace MultiplayerARPG.MMO
             base.OnStopClient();
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         protected override void Update()
         {
             base.Update();
@@ -248,7 +248,7 @@ namespace MultiplayerARPG.MMO
             base.OnDestroy();
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         internal UniTaskVoid HandleRequestSpawnMap(
             RequestHandlerData requestHandler,
             RequestSpawnMapMessage request,
@@ -302,13 +302,13 @@ namespace MultiplayerARPG.MMO
                 });
             }
 #endif
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
             SpawnMaps(spawningMapByNames).Forget();
             SpawnAllocateMaps(spawningAllocateMapByNames).Forget();
 #endif
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private async UniTaskVoid SpawnMaps(List<string> list)
         {
             foreach (string entry in list)
@@ -317,7 +317,7 @@ namespace MultiplayerARPG.MMO
                 {
                     SpawnMap(channelId, entry, false, string.Empty, default, false, default, true);
                     // Add some delay before spawn next map
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
                     await Task.Delay(100);
 #else
                     await UniTask.Delay(100);
@@ -327,7 +327,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private async UniTaskVoid SpawnAllocateMaps(List<SpawnAllocateMapByNameData> list)
         {
             foreach (SpawnAllocateMapByNameData entry in list)
@@ -336,7 +336,7 @@ namespace MultiplayerARPG.MMO
                 {
                     SpawnMap(ALLOCATE_CHANNEL_ID, entry.mapName, true, $"{ALLOCATE_CHANNEL_ID}_{i}", default, false, default, true);
                     // Add some delay before spawn next map
-#if NET || NETCOREAPP
+#if (NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER
                     await Task.Delay(100);
 #else
                     await UniTask.Delay(100);
@@ -351,7 +351,7 @@ namespace MultiplayerARPG.MMO
             _freePorts.Enqueue(port);
         }
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void SpawnMap(
             RequestSpawnMapMessage message,
             RequestProceedResultDelegate<ResponseSpawnMapMessage> result,
@@ -361,7 +361,7 @@ namespace MultiplayerARPG.MMO
         }
 #endif
 
-#if NET || NETCOREAPP || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
+#if ((NET || NETCOREAPP) && !UNITY_5_3_OR_NEWER) || ((UNITY_EDITOR || UNITY_SERVER || !EXCLUDE_SERVER_CODES) && UNITY_STANDALONE)
         private void SpawnMap(
             string channelId, string mapName, bool isAllocate,
             string instanceId, Vec3 instanceWarpPosition, bool instanceWarpOverrideRotation, Vec3 instanceWarpRotation,
@@ -419,6 +419,11 @@ namespace MultiplayerARPG.MMO
                     $" {ProcessArguments.ARG_MAP_PORT} {port}" +
                     $" {ProcessArguments.ARG_START_MAP_SERVER}",
             };
+
+            // The map server must have this deployment's secret to register and to use the database.
+            // It gets it in its environment, never in its arguments, which are logged and visible in the process list
+            if (ServerSecret.IsSet)
+                startProcessInfo.EnvironmentVariables[ProcessArguments.CONFIG_SERVER_SECRET] = ServerSecret.Value;
 
             if (LogInfo)
                 Logging.Log(LogTag, "Starting process with args: " + startProcessInfo.Arguments);

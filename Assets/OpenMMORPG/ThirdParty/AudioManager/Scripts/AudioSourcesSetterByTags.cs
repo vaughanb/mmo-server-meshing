@@ -41,7 +41,11 @@ namespace Insthync.AudioManager
                 tempCustomIdTags[customIdTag.tag] = customIdTag.id;
             }
             AudioSourceSetterWithoutControls tempComp;
+#if UNITY_6000_4_OR_NEWER
+            AudioSource[] sources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include);
+#else
             AudioSource[] sources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#endif
             foreach (AudioSource source in sources)
             {
                 tempComp = source.gameObject.GetComponent<AudioSourceSetterWithoutControls>();

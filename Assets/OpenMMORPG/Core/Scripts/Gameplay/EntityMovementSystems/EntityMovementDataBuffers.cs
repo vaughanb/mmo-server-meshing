@@ -1,7 +1,9 @@
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public static class EntityMovementDataBuffers
     {
         internal static readonly NetDataWriter StateMessageWriter = new NetDataWriter(true, 64);

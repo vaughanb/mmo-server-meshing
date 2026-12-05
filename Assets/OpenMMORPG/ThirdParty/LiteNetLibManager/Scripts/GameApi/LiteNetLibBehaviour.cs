@@ -5,10 +5,12 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace LiteNetLibManager
 {
+    [NoAutoStaticsCleanup]
     public partial class LiteNetLibBehaviour : MonoBehaviour
     {
         public const string TAG_NULL = "B?";

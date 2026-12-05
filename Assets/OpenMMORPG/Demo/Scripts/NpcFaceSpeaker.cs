@@ -1,4 +1,5 @@
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
@@ -32,6 +33,7 @@ namespace MultiplayerARPG
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NpcEntity))]
+    [NoAutoStaticsCleanup]
     public class NpcFaceSpeaker : LiteNetLibBehaviour
     {
         [Tooltip("Degrees a second, for an NPC that stands in the scene. One with a navmesh mover turns at the mover's own pace.")]

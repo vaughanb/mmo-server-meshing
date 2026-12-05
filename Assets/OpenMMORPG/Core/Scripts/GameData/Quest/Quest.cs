@@ -1,11 +1,13 @@
 ﻿using Insthync.UnityEditorUtils;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace MultiplayerARPG
 {
     [CreateAssetMenu(fileName = GameDataMenuConsts.QUEST_FILE, menuName = GameDataMenuConsts.QUEST_MENU, order = GameDataMenuConsts.QUEST_ORDER)]
+    [NoAutoStaticsCleanup]
     public partial class Quest : BaseGameData
     {
         public static readonly QuestTask[] EmptyTasks = System.Array.Empty<QuestTask>();

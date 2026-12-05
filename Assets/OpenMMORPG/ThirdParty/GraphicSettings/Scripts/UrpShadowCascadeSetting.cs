@@ -1,5 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_7000_0_OR_NEWER
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace Insthync.GraphicSettings
 {
@@ -73,8 +76,14 @@ namespace Insthync.GraphicSettings
 
         public static Setting GetValue()
         {
+#if UNITY_7000_0_OR_NEWER
+            // Unity 7 reads the cascade count from a ShadowsVolumeOverride, not the asset (see BaseUrpSetting.ShadowsOverride).
+            ShadowsVolumeOverride shadows = CurrentShadows(out bool own);
+            int cascadeCount = shadows != null && (!own || shadows.cascadeCount.overrideState) ? shadows.cascadeCount.value : 1;
+#else
             var asset = GetUniversalRenderPipelineAsset();
             int cascadeCount = asset.shadowCascadeCount;
+#endif
             if (cascadeCount >= (int)Setting.Four)
                 return Setting.Four;
             if (cascadeCount >= (int)Setting.Three)
@@ -86,8 +95,12 @@ namespace Insthync.GraphicSettings
 
         public static void SetValue(Setting value)
         {
+#if UNITY_7000_0_OR_NEWER
+            ShadowsOverride().cascadeCount.Override((int)value);
+#else
             var asset = GetUniversalRenderPipelineAsset();
             asset.shadowCascadeCount = (int)value;
+#endif
         }
     }
 }

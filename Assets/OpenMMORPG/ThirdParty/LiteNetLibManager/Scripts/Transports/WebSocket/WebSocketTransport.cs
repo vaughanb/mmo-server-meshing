@@ -112,18 +112,26 @@ namespace LiteNetLibManager
             {
                 if (!string.IsNullOrEmpty(_certificateFilePath))
                 {
+#if NET9_0_OR_GREATER
+                    cert = LoadCertificate(System.IO.File.ReadAllBytes(_certificateFilePath), _certificatePassword);
+#else
                     if (!string.IsNullOrEmpty(_certificatePassword))
                         cert = new X509Certificate2(_certificateFilePath, _certificatePassword);
                     else
                         cert = new X509Certificate2(_certificateFilePath);
+#endif
                 }
                 if (!string.IsNullOrEmpty(_certificateBase64String))
                 {
                     byte[] bytes = System.Convert.FromBase64String(_certificateBase64String);
+#if NET9_0_OR_GREATER
+                    cert = LoadCertificate(bytes, _certificatePassword);
+#else
                     if (!string.IsNullOrEmpty(_certificatePassword))
                         cert = new X509Certificate2(bytes, _certificatePassword);
                     else
                         cert = new X509Certificate2(bytes);
+#endif
                 }
             }
             _server = new WebSocketServer(location, cert, _serverEventQueue, maxConnections);
@@ -133,6 +141,17 @@ namespace LiteNetLibManager
 #endif
         }
 
+#if NET9_0_OR_GREATER && (!UNITY_WEBGL || UNITY_EDITOR)
+        // .NET 9 made the X509Certificate2 constructors that load data obsolete (SYSLIB0057). X509CertificateLoader
+        // needs to be told whether the data is a PFX, which the constructors worked out for themselves.
+        private static X509Certificate2 LoadCertificate(byte[] data, string password)
+        {
+            if (X509Certificate2.GetCertContentType(data) == X509ContentType.Pkcs12)
+                return X509CertificateLoader.LoadPkcs12(data, string.IsNullOrEmpty(password) ? null : password);
+            return X509CertificateLoader.LoadCertificate(data);
+        }
+
+#endif
         public bool ServerReceive(out TransportEventData eventData)
         {
             eventData = default;

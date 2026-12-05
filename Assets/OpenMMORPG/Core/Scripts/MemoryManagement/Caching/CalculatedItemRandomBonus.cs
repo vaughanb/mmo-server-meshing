@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public class CalculatedItemRandomBonus
     {
         private static readonly List<System.Action> s_randomActions = new List<System.Action>(32);

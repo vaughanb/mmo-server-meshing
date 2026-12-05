@@ -51,7 +51,7 @@ namespace MultiplayerARPG.MMO.Mesh
             int count = 0;
             if (plan == null && (string.IsNullOrEmpty(players) || string.IsNullOrEmpty(cell) || !int.TryParse(players, out count) || count <= 0))
                 return;
-            if (FindFirstObjectByType<ServerMeshLoadGenerator>() != null)
+            if (FindAnyObjectByType<ServerMeshLoadGenerator>() != null)
                 return;
             GameObject go = new GameObject("[Mesh] LoadGenerator");
             DontDestroyOnLoad(go);

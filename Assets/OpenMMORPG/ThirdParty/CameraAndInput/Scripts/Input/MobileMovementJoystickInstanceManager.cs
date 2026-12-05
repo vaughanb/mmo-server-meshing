@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Insthync.CameraAndInput
 {
-    public static class MobileMovementJoystickInstanceManager
+    [AutoStaticsCleanup]
+    public static partial class MobileMovementJoystickInstanceManager
     {
         private static HashSet<MobileMovementJoystick> _instances = new HashSet<MobileMovementJoystick>();
 

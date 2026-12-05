@@ -35,7 +35,7 @@ namespace MultiplayerARPG.MMO.Mesh
         private static void AutoStart()
         {
             string value = System.Environment.GetEnvironmentVariable(ENV);
-            if (string.IsNullOrEmpty(value) || FindFirstObjectByType<ServerMeshTestMonster>() != null)
+            if (string.IsNullOrEmpty(value) || FindAnyObjectByType<ServerMeshTestMonster>() != null)
                 return;
             string[] parts = value.Split(',');
             if (parts.Length < 2
@@ -95,7 +95,7 @@ namespace MultiplayerARPG.MMO.Mesh
             // same name: the kit's has no ghost watch, so it never wakes for a player across the line (DESIGN 1.23).
             // The scene's spawn areas name the copies the map spawns; the game instance may hold only the kit's.
             System.Collections.Generic.List<BaseMonsterCharacterEntity> candidates = new System.Collections.Generic.List<BaseMonsterCharacterEntity>(GameInstance.MonsterCharacterEntities.Values);
-            foreach (MonsterSpawnArea area in FindObjectsByType<MonsterSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (MonsterSpawnArea area in GenericUtils.FindObjects<MonsterSpawnArea>(FindObjectsInactive.Include))
             {
                 if (area.prefab != null)
                     candidates.Add(area.prefab);
@@ -119,7 +119,7 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             MonsterSpawnArea home = null;
             float best = float.MaxValue;
-            foreach (MonsterSpawnArea area in FindObjectsByType<MonsterSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (MonsterSpawnArea area in GenericUtils.FindObjects<MonsterSpawnArea>(FindObjectsInactive.Include))
             {
                 float d = Vector2.Distance(new Vector2(area.transform.position.x, area.transform.position.z), _spot);
                 if (d < best)

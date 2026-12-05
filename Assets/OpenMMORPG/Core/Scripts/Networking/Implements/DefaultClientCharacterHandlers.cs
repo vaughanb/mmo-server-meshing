@@ -1,9 +1,11 @@
 ﻿using LiteNetLibManager;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
+    [AutoStaticsCleanup]
     public partial class DefaultClientCharacterHandlers : MonoBehaviour, IClientCharacterHandlers
     {
         public static readonly Dictionary<string, IPlayerCharacterData> SubscribedPlayerCharactersById = new Dictionary<string, IPlayerCharacterData>();

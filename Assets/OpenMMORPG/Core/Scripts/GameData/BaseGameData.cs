@@ -6,6 +6,7 @@ using LiteNetLibManager;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if !DISABLE_ADDRESSABLES
 using UnityEngine.AddressableAssets;
@@ -17,6 +18,7 @@ using UnityEditor;
 
 namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public abstract partial class BaseGameData : ScriptableObject, IGameData, IPatchableData, IComparable
     {
 #if UNITY_EDITOR

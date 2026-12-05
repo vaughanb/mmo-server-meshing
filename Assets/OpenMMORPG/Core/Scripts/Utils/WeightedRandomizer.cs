@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
@@ -24,6 +25,7 @@ namespace MultiplayerARPG
         }
     }
 
+    [NoAutoStaticsCleanup]
     public class WeightedRandomizer<T>
     {
         private static Random _random = new Random();

@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Text;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
     [DefaultExecutionOrder(int.MaxValue - 1)]
+    [NoAutoStaticsCleanup]
     public class EquipmentModelBonesSetupByBoneNamesV2Updater : MonoBehaviour
     {
         public bool changeRootBone = false;

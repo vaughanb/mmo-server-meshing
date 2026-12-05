@@ -13,7 +13,9 @@ namespace MultiplayerARPG
         public bool isComplete;
         public long completeTime;
         public bool isTracking;
+#pragma warning disable UAC1009, UAC1015 // Unity has never saved this; Json.NET carries it, and [NonSerialized] would make Json.NET skip it.
         public Dictionary<int, int> killedMonsters;
+#pragma warning restore UAC1009, UAC1015
         public List<int> completedTasks;
 
         public Dictionary<int, int> ReadKilledMonsters(string killedMonstersString)

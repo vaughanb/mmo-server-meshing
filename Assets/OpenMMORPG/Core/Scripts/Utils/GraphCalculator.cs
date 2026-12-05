@@ -2,6 +2,7 @@
 
 namespace MultiplayerARPG
 {
+    [System.Serializable]
     public abstract class GraphCalculator<T>
     {
         public T minValue;

@@ -1,8 +1,10 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 
 namespace XNodeEditor {
     /// <summary> Utility for renaming assets </summary>
+    [NoAutoStaticsCleanup]
     public class RenamePopup : EditorWindow {
         private const string inputControlName = "nameInput";
 

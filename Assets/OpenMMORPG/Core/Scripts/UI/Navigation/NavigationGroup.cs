@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -9,7 +10,8 @@ using UnityEngine.UI;
 
 namespace MultiplayerARPG
 {
-    public class NavigationGroup : Selectable
+    [AutoStaticsCleanup]
+    public partial class NavigationGroup : Selectable
     {
         public bool selectDisabledSelectable = false;
         public List<Selectable> upSelectables = new List<Selectable>();

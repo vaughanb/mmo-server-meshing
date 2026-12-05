@@ -57,7 +57,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Vector3 position = character.EntityTransform.position;
                 if ((position - center).sqrMagnitude > Range * Range)
                     continue;
-                int key = character.GetInstanceID();
+                int key = MeshObjectId.Of(character);
                 _seen.Add(key);
                 if (!_watched.TryGetValue(key, out Watched w))
                 {

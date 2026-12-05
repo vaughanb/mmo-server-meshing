@@ -12,7 +12,7 @@ namespace MultiplayerARPG
         {
             if (gameEntityModel == null)
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if DEBUG
                 Logging.LogWarning("Cannot find game entity model");
 #endif
                 return;

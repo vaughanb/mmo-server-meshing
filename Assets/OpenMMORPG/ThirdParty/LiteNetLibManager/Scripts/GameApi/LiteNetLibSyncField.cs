@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace LiteNetLibManager
 {
+    [Serializable]
     public abstract class LiteNetLibSyncField : LiteNetLibSyncElement
     {
         public override byte ElementType => SyncElementTypes.SyncField;
@@ -145,6 +146,7 @@ namespace LiteNetLibManager
         }
     }
 
+    [Serializable]
     public class LiteNetLibSyncField<TType> : LiteNetLibSyncField
     {
         public delegate void OnChangeDelegate(bool initial, TType oldValue, TType newValue);

@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Insthync.ManagedUpdating
 {
+    [NoAutoStaticsCleanup]
     public sealed class UpdateManager : MonoBehaviour
     {
         private static readonly Updater _defaultUpdater = new Updater();

@@ -1,5 +1,8 @@
-﻿namespace MultiplayerARPG
+﻿using Unity.Scripting.LifecycleManagement;
+
+namespace MultiplayerARPG
 {
+    [NoAutoStaticsCleanup]
     public partial class EntityInfo
     {
         public static readonly EntityInfo Empty = new EntityInfo();

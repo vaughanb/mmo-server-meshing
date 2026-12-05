@@ -64,7 +64,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Sync load error: " + error + "; nothing loaded");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshSyncLoad>() != null)
+            if (FindAnyObjectByType<ServerMeshSyncLoad>() != null)
                 return;
             GameObject go = new GameObject(LoadObjectName);
             DontDestroyOnLoad(go);
@@ -168,7 +168,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 _mesh = mesh;
                 _giveUpAt = Time.unscaledTime + ShipWaitSeconds;
             }
-            _load = FindFirstObjectByType<ServerMeshShipLoad>();
+            _load = FindAnyObjectByType<ServerMeshShipLoad>();
             int ships = _load != null ? _load.LoadShips.Count : 0;
             if (ships == 0)
             {

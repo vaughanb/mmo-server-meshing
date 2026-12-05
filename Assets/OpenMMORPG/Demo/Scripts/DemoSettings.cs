@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.Demo
@@ -12,7 +13,8 @@ namespace MultiplayerARPG.Demo
     /// preference is the seam: the toggle writes it, the controller reads it, neither knows the
     /// other exists.
     /// </summary>
-    public static class DemoSettings
+    [AutoStaticsCleanup]
+    public static partial class DemoSettings
     {
         public const string ClickToMoveKey = "DEMO_CLICK_TO_MOVE";
 

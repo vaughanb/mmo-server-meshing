@@ -126,7 +126,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.LogError("Mesh", "Prewarm error: " + error + "; no burst");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshPrewarm>() != null)
+            if (FindAnyObjectByType<ServerMeshPrewarm>() != null)
                 return;
             GameObject go = new GameObject(PrewarmObjectName);
             DontDestroyOnLoad(go);

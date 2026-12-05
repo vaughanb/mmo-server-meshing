@@ -1,8 +1,10 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG
 {
     /// <summary>Local indexes for calculating amounts. Slots are never saved or sent over the network.</summary>
+    [NoAutoStaticsCleanup]
     public static class RuntimeGameDataSlots
     {
         private static readonly Attribute[] s_attributes = new Attribute[AttributeAmounts.Capacity];

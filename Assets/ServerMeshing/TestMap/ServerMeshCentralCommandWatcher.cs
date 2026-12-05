@@ -62,7 +62,7 @@ namespace MultiplayerARPG.MMO.Mesh
         /// <summary>Attach finds the central once it runs a server with a coordinator (nothing has started when the scene loads).</summary>
         private void Attach()
         {
-            MeshCentralNetworkManager central = FindFirstObjectByType<MeshCentralNetworkManager>();
+            MeshCentralNetworkManager central = FindAnyObjectByType<MeshCentralNetworkManager>();
             if (central == null || !central.IsServer || central.Coordinator == null)
                 return;
             _central = central;

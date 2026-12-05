@@ -2,10 +2,12 @@
 using Cysharp.Threading.Tasks;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO
 {
+    [AutoStaticsCleanup]
     public partial class MMOServerGuildHandlers : MonoBehaviour, IServerGuildHandlers
     {
         public const int GuildInvitationDuration = 10000;

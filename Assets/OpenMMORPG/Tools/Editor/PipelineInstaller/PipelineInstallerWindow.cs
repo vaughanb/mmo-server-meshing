@@ -121,7 +121,23 @@ namespace OpenMMORPG.Setup
             }
             else if (installed == project)
             {
-                EditorGUILayout.HelpBox("The demo content matches this project's render pipeline. Nothing to install.", MessageType.Info);
+                PipelineInstaller.Status status = PipelineInstaller.StatusOf(project);
+                if (status.Complete)
+                {
+                    EditorGUILayout.HelpBox("The demo content matches this project's render pipeline. Nothing to install.", MessageType.Info);
+                }
+                else
+                {
+                    // Its scripts and shaders are as shipped; materials, settings, scenes or prefabs differ.
+                    PipelineInfo wanted = manifest.Find(project);
+                    int changed = status.different.Count;
+                    EditorGUILayout.HelpBox("The demo content is the " + wanted.name + " version, which matches this project's " +
+                                            "render pipeline. " + changed + " of its materials, settings, scenes or prefabs differ " +
+                                            "from the shipped files: Unity upgrades them when it imports them, and your edits count " +
+                                            "too. Nothing needs installing.", MessageType.Info);
+                    if (GUILayout.Button("Reinstall the shipped " + wanted.name + " content", GUILayout.Height(22)))
+                        PipelineInstaller.Install(project);
+                }
             }
             else if (PipelineInstaller.MatchFraction(project) >= PipelineInstaller.MostlyThere)
             {

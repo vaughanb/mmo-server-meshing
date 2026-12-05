@@ -104,7 +104,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 Logging.Log("Mesh", $"Thread CPU: {ENV_THREAD_CPU}=1 reads Windows thread times; not sampled on this platform");
                 return;
             }
-            if (FindFirstObjectByType<ServerMeshThreadCpu>() != null)
+            if (FindAnyObjectByType<ServerMeshThreadCpu>() != null)
                 return;
             uint mainThreadId = ServerMeshThreadCpuNative.GetCurrentThreadId(); // AfterSceneLoad runs on the main thread
             GameObject go = new GameObject("[Mesh] ThreadCpu");

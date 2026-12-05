@@ -26,7 +26,7 @@ namespace MultiplayerARPG
         private void OnEnable()
         {
             if (uiNonEquipItems == null)
-                uiNonEquipItems = FindFirstObjectByType<UINonEquipItems>();
+                uiNonEquipItems = FindAnyObjectByType<UINonEquipItems>();
             if (uiNonEquipItems != null)
                 uiNonEquipItems.CacheSelectionManager.selectionMode = UISelectionMode.SelectMultiple;
             _lastReturnGold = -1;

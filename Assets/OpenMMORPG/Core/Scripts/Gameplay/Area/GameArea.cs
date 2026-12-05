@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.AI;
 #if UNITY_EDITOR
@@ -26,6 +27,7 @@ namespace MultiplayerARPG
         FullyRandom,
     }
 
+    [NoAutoStaticsCleanup]
     public class GameArea : MonoBehaviour
     {
         protected static System.Random randomizer = new System.Random();
@@ -292,7 +294,7 @@ namespace MultiplayerARPG
         [ContextMenu("Bake Random Positions (All Areas)")]
         public void BakeAllRandomPositions()
         {
-            GameArea[] areas = FindObjectsByType<GameArea>(FindObjectsSortMode.None);
+            GameArea[] areas = GenericUtils.FindObjects<GameArea>();
             for (int i = 0; i < areas.Length; ++i)
             {
                 if (areas[i].excludeFromAllAreaBaking)

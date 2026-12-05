@@ -1,5 +1,6 @@
 namespace Siccity.SerializableCallback
 {
+    [System.Serializable]
     public abstract class SerializableCallback<TReturn> : SerializableCallbackBase<TReturn>
     {
         public TReturn Invoke()
@@ -16,6 +17,7 @@ namespace Siccity.SerializableCallback
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableCallback<T0, TReturn> : SerializableCallbackBase<TReturn>
     {
         public TReturn Invoke(T0 arg0)
@@ -32,6 +34,7 @@ namespace Siccity.SerializableCallback
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableCallback<T0, T1, TReturn> : SerializableCallbackBase<TReturn>
     {
         public TReturn Invoke(T0 arg0, T1 arg1)
@@ -48,6 +51,7 @@ namespace Siccity.SerializableCallback
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableCallback<T0, T1, T2, TReturn> : SerializableCallbackBase<TReturn>
     {
         public TReturn Invoke(T0 arg0, T1 arg1, T2 arg2)
@@ -64,6 +68,7 @@ namespace Siccity.SerializableCallback
         }
     }
 
+    [System.Serializable]
     public abstract class SerializableCallback<T0, T1, T2, T3, TReturn> : SerializableCallbackBase<TReturn>
     {
         public TReturn Invoke(T0 arg0, T1 arg1, T2 arg2, T3 arg3)

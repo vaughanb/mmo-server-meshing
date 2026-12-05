@@ -2,11 +2,13 @@ using LiteNetLib.Utils;
 using LiteNetLibManager;
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG
 {
-    public class DefaultGridManagerComponent : MonoBehaviour, IBaseGridManagerComponenent
+    [AutoStaticsCleanup]
+    public partial class DefaultGridManagerComponent : MonoBehaviour, IBaseGridManagerComponenent
     {
 
         public static IBaseGridManagerComponenent Instance { get; private set; }

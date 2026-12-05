@@ -216,15 +216,30 @@ a portrait framing the whole descent compresses into about 9% of the frame's hei
 logging in flies down the hill to the character rather than cutting to them. The character screens
 ask for the close framing and give it back; the rig counts how many are holding it, so stepping
 between select and create does not send the camera away. Because the rig is on the camera and not
-on a screen, the move back still finishes after the screen that asked for it has gone. Every home screen shares one camera, so the server list, login, register, character
-list and character create all get the set. The **Open MMORPG logo** appears on the four screens
-before the character ones - server list, login, register, channel list - by living inside each of
+on a screen, the move back still finishes after the screen that asked for it has gone. Every home screen shares one camera, so the title, server list, login, register, character
+list and character create all get the set. The **Open MMORPG logo** appears on the title screen and
+on the four MMO screens before the character ones - server list, login, register, channel list - by living inside each of
 those screens' own containers rather than on a canvas, sitting on a soft dark scrim that is
 generated rather than drawn. It stays off the character screens, where the character is what you
 are meant to be looking at. Those two screens instead get
 `DemoCharacterPreviewControl`: drag anywhere off the panels to turn the character, scroll to
 move the camera in and out. Both reset when you leave the screen, since the camera is shared
 with the login and server screens.
+
+**Both home scenes open on a title screen** (added 2026-12-02). `Prefabs/UI/Home/UITitleScreen`
+is the logo on the same band as the server list, with **Play**, **Settings** and **Quit** under
+it, and it is the first UI of both `CanvasHome` and `CanvasHomeSingleplayer`. Singleplayer used to
+open straight into the character list and never showed the logo. Play opens the server list in
+the MMO and the character list in singleplayer. Settings opens the same `UISettingDialog` the
+game uses. Quit hides itself in web builds, where `Application.Quit` does nothing. The Back
+buttons on the server list, register and character list screens, which used to quit, now return
+to the title. Leaving a server - a failed connection, a disconnect, or Back from the login screen -
+goes to the server list rather than the title, through `UIMmoSceneHome.uiServerList`.
+`01Home-Singleplayer` now uses the same wide menu framing as `01Home`; it used to hold the close
+framing throughout, because the character list was its only screen. The singleplayer list also
+starts switched off now and loads its characters synchronously in its own `OnEnable`, before
+`UICharacterPreviewReveal` is awake to hear about it, so the reveal also shows whatever character
+is already selected when it is enabled.
 
 The backdrop is deliberately **cropped to the image's upper band**. The art has its own
 warrior, ranger and mage standing at the bottom right, and with a real character on the terrace

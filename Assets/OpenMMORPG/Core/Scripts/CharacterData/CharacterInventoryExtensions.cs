@@ -32,7 +32,8 @@ namespace MultiplayerARPG
                     }
                     break;
                 default:
-                    if (storageItems[storageItemIndex].IsEmptySlot())
+                    // The slot is what the client sent
+                    if (storageItemIndex < 0 || storageItemIndex >= storageItems.Count || storageItems[storageItemIndex].IsEmptySlot())
                     {
                         gameMessage = UITextKeys.UI_ERROR_INVALID_ITEM_INDEX;
                         GameInstance.ServerLogHandlers.LogMoveItemFromStorage(playerCharacter, storageId, storageIsLimitWeight, storageWeightLimit, storageIsLimitSlot, storageSlotLimit, storageItems, storageItemIndex, storageItemAmount, inventoryType, inventoryItemIndex, equipSlotIndexOrWeaponSet, false, gameMessage);
@@ -297,7 +298,7 @@ namespace MultiplayerARPG
             byte equipSlotIndexOrWeaponSet,
             out UITextKeys gameMessage)
         {
-            if (storageItemIndex >= storageItems.Count)
+            if (storageItemIndex < 0 || storageItemIndex >= storageItems.Count)
             {
                 gameMessage = UITextKeys.UI_ERROR_INVALID_ITEM_INDEX;
                 return false;
@@ -930,6 +931,16 @@ namespace MultiplayerARPG
             }
             gameMessage = UITextKeys.NONE;
             return true;
+        }
+
+        /// <summary>
+        /// False when a weapon inventory type is paired with a non-existent weapon set (client-supplied index).
+        /// </summary>
+        public static bool IsValidWeaponSet(this IPlayerCharacterData character, InventoryType inventoryType, byte equipSlotIndex)
+        {
+            if (inventoryType != InventoryType.EquipWeaponRight && inventoryType != InventoryType.EquipWeaponLeft)
+                return true;
+            return equipSlotIndex < character.SelectableWeaponSets.Count;
         }
 
         public static bool DecreaseItem(this IPlayerCharacterData character, InventoryType inventoryType, int index, byte equipSlotIndex, int amount, out UITextKeys gameMessage, out CharacterItem targetItem, System.Func<CharacterItem, UITextKeys> validateTargetItem)

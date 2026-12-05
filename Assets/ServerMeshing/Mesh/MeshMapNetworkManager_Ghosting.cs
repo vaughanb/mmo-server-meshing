@@ -354,7 +354,7 @@ namespace MultiplayerARPG.MMO.Mesh
                 int kept = 0, disabled = 0, switchedOn = 0;
                 FindObjectsInactive inactive = allMonsterAreas || namedAreas != null ? FindObjectsInactive.Include : FindObjectsInactive.Exclude;
                 // Switched on before the base class discovers the active areas below, so each area has one owner.
-                foreach (MonsterSpawnArea area in FindObjectsByType<MonsterSpawnArea>(inactive, FindObjectsSortMode.None))
+                foreach (MonsterSpawnArea area in GenericUtils.FindObjects<MonsterSpawnArea>(inactive))
                 {
                     if (SwitchOffUnnamedMonsterArea(onlyNamedAreas, namedAreas, area, ref disabled)) continue; // Slice 2d: only:
                     if (namedAreas != null && !area.gameObject.activeSelf && !namedAreas.Contains(area.gameObject.name))
@@ -373,12 +373,12 @@ namespace MultiplayerARPG.MMO.Mesh
                     Logging.Log("Mesh", $"{ENV_MONSTER_AREAS}=all: {switchedOn} monster spawn area(s) saved inactive switched on in zone {OwnZoneId}");
                 else if (namedAreas != null)
                     Logging.Log("Mesh", $"{ENV_MONSTER_AREAS}={string.Join(",", namedAreas)}: {switchedOn} named monster spawn area(s) saved inactive switched on in zone {OwnZoneId}");
-                foreach (HarvestableSpawnArea area in FindObjectsByType<HarvestableSpawnArea>(FindObjectsSortMode.None))
+                foreach (HarvestableSpawnArea area in GenericUtils.FindObjects<HarvestableSpawnArea>())
                 {
                     if (resolved && SpawnAreaOwnedHere(area.transform.position)) { kept++; continue; }
                     area.gameObject.SetActive(false); disabled++;
                 }
-                foreach (ItemDropSpawnArea area in FindObjectsByType<ItemDropSpawnArea>(FindObjectsSortMode.None))
+                foreach (ItemDropSpawnArea area in GenericUtils.FindObjects<ItemDropSpawnArea>())
                 {
                     if (resolved && SpawnAreaOwnedHere(area.transform.position)) { kept++; continue; }
                     area.gameObject.SetActive(false); disabled++;
@@ -754,19 +754,19 @@ namespace MultiplayerARPG.MMO.Mesh
             }
             if (ghostMonsters)
             {
-                foreach (BaseMonsterCharacterEntity monster in FindObjectsByType<BaseMonsterCharacterEntity>(FindObjectsSortMode.None))
+                foreach (BaseMonsterCharacterEntity monster in GenericUtils.FindObjects<BaseMonsterCharacterEntity>())
                 {
                     if (monster != null && monster.IsServer && monster.IsOwnedByServer && !MeshIdentity.IsGhostEntity(monster))
                         TrackOwned(monster);
                 }
             }
-            foreach (ItemDropEntity drop in FindObjectsByType<ItemDropEntity>(FindObjectsSortMode.None))
+            foreach (ItemDropEntity drop in GenericUtils.FindObjects<ItemDropEntity>())
                 TrackOwnedDrop(drop);
-            foreach (ItemsContainerEntity container in FindObjectsByType<ItemsContainerEntity>(FindObjectsSortMode.None))
+            foreach (ItemsContainerEntity container in GenericUtils.FindObjects<ItemsContainerEntity>())
                 TrackOwnedContainer(container);
-            foreach (HarvestableEntity harvestable in FindObjectsByType<HarvestableEntity>(FindObjectsSortMode.None))
+            foreach (HarvestableEntity harvestable in GenericUtils.FindObjects<HarvestableEntity>())
                 TrackOwnedStatic(harvestable);
-            foreach (BuildingEntity building in FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None))
+            foreach (BuildingEntity building in GenericUtils.FindObjects<BuildingEntity>())
                 TrackOwnedStatic(building);
             Logging.Log("Mesh", $"Owned registry: {_ownedCharacters.Count} entities, {_ownedDrops.Count} drops, {_ownedStatics.Count} statics ({_ownedStatics.Banded.Count} in a band) at start");
         }
@@ -2802,7 +2802,7 @@ namespace MultiplayerARPG.MMO.Mesh
             if (IsDynamicMap)
                 return RegisterSpawnAreaPrefabs() > 0; // Slice 2b: every kind of spawn area, inactive ones included
             int registered = 0;
-            foreach (HarvestableSpawnArea area in FindObjectsByType<HarvestableSpawnArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (HarvestableSpawnArea area in GenericUtils.FindObjects<HarvestableSpawnArea>(FindObjectsInactive.Include))
             {
                 if (area.prefab != null)
                 {
@@ -4005,7 +4005,9 @@ namespace MultiplayerARPG.MMO.Mesh
 
         /// <summary>
         /// Online somewhere on the cluster, as the kit knows it: DefaultServerCharacterHandlers marks local players by
-        /// character id and, through the cluster's online relay, players on other map servers by user id.
+        /// character id and, through the cluster's online relay, players on other map servers too. Since kit 1.5.3
+        /// those are marked by character id as well, so the first look-up finds them; before, they were marked under
+        /// their user id, which the second look-up is for and no longer finds anything under.
         /// </summary>
         internal bool IsPartyMemberOnline(PartyData party, string memberId)
         {
