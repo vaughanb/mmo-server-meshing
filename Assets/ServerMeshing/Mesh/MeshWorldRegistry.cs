@@ -14,6 +14,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -183,6 +184,7 @@ namespace MultiplayerARPG.MMO.Mesh
     }
 
     [CreateAssetMenu(fileName = "ServerMeshWorld", menuName = "Open MMORPG/Server Meshing/World Registry", order = 100)]
+    [NoAutoStaticsCleanup] // the shared empty list
     public class MeshWorldRegistry : ScriptableObject
     {
         /// <summary>Band membership is a bit per neighbour in an int.</summary>

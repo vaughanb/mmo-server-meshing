@@ -66,13 +66,19 @@ OpenMMORPG since **v1.1.4**; the add-on needs a newer kit than that (see Require
   **Tools ▸ Open MMORPG ▸ Install ▸ Import Project Settings** (a step of its own install) sets both. Without it the
   add-on does not compile, and the Setup window, which checks the define on every target later, is part of what does
   not compile: add it by hand first (`Documentation/SETUP.md` §3).
-- Unity 6000.3 or newer (0.99.0 was tested on 6000.3.29f1). The kit itself supports Unity 6.0 LTS from 1.6; the add-on has not been run there. From 0.99.0 it no longer calls `GetInstanceID` or the `Find` calls Unity 6.4 marks obsolete.
+- Unity 6000.3 or newer (0.99.0 was tested on 6000.3.29f1). The kit itself supports Unity 6.0 LTS from 1.6; from 0.99.1
+  the add-on compiles there and on Unity 6.7 with no warning of its own, but it has not been run on either. On 6.7, which
+  turns domain reload off, every type of the add-on that holds statics says whether they reset when Play starts
+  (DESIGN.md 1.63). From 0.99.0 it no longer calls `GetInstanceID` or the `Find` calls Unity 6.4 marks obsolete.
 - Your map scenes in the build settings and your map infos in the game database.
 
 ## Usage
 
-1. Import the package, then open **Tools ▸ Open MMORPG ▸ Server Meshing ▸ Setup**. The window has four panels that follow this order.
-2. **Create the world registry** — one asset for the whole world.
+1. Install the package through the kit's **Add-on Manager**, which puts it in `Assets/OpenMMORPG_addons/MMO/Server Meshing/`,
+   or import it by hand into `Assets/ServerMeshing/`. Then open **Tools ▸ Open MMORPG ▸ Server Meshing ▸ Setup**. The
+   window has four panels that follow this order.
+2. **Create the world registry** — one asset for the whole world, created as `Assets/ServerMeshWorld.asset`. Keep it, and
+   any gameplay rule of yours, out of the add-on's folder: an update through the Add-on Manager deletes that folder.
 3. **Cut a map into cells**: add your map's layout from the open scene, either as a uniform grid or as explicit
    rectangles. Cell ids are channel ids and must be unique across the world.
 4. Press **Validate** and use the **Fix** buttons to put the add-on's subclasses onto your manager and entity prefabs
@@ -89,6 +95,13 @@ every decision and measurement, and `Documentation/MULTIHOST.md` covers running 
 **Upgrading from 0.96.0:** that package also carried the source repository's package builder, which adds a
 **Tools ▸ Open MMORPG ▸ Server Meshing ▸ Build Packages** menu. 0.96.1 leaves it out, but an import never deletes files:
 delete `Mesh/Editor/ServerMeshPackageBuilder.cs` from the installed add-on by hand.
+
+**Upgrading from 0.99.0 or earlier:** the Add-on Manager now moves the whole add-on, `Documentation/` and this README
+included; up to 0.99.0 it moved only `Mesh/` and left the rest, and the world registry the Setup window created, in
+`Assets/ServerMeshing/`. An update through the Manager therefore carries a registry kept there into the add-on's folder,
+where the update after it would delete it. The console warns of it, and **Validate**'s **Move to Assets/** Fix moves it
+out with every reference to it intact: do that before the next update. Afterwards delete what is left of
+`Assets/ServerMeshing/` by hand.
 
 ## The test rig
 

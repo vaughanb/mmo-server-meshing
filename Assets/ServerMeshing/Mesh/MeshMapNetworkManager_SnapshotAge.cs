@@ -20,11 +20,13 @@
 // turn still reaches the neighbour within one snapshot.
 using System.Collections.Generic;
 using System.Diagnostics;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshLinkClock is this process's monotonic clock for the mesh link's snapshot stamps, in ms.</summary>
+    [NoAutoStaticsCleanup] // one clock for the process
     public static class MeshLinkClock
     {
         private static readonly Stopwatch s_clock = Stopwatch.StartNew();

@@ -365,7 +365,9 @@ namespace MultiplayerARPG.MMO.Mesh
         /// <summary>Inner is the factory whose transports are wrapped; when null, Build adds the kit's default factory.</summary>
         public BaseTransportFactory Inner;
 
+        // Set from code only: MeshLinkConditions is a readonly struct Unity cannot save, so it was never in the Inspector.
         /// <summary>Conditions is the network each client connection is put on.</summary>
+        [System.NonSerialized]
         public MeshLinkConditions Conditions;
 
         public override ITransport Build()

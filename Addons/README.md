@@ -24,10 +24,14 @@ The package and its manifest come from **Tools ▸ Open MMORPG ▸ Server Meshin
 Unity.exe -batchmode -quit -projectPath <repo> -executeMethod MultiplayerARPG.MMO.Mesh.Editor.ServerMeshPackageBuilder.BuildAll
 ```
 
-`Assets/ServerMeshing/Build/Editor/ServerMeshPackageBuilder.cs` (repository only, outside the package) holds the version, the update date, the guid, the
-category and the description. The package carries an empty, extensionless file named after its guid — that is how the
-Addon Manager recognises an installed add-on, so the guid must never change once published, and the marker and the
-manifest's `guid` are written from the same constant so they cannot drift.
+`Assets/ServerMeshing/Build/Editor/ServerMeshPackageBuilder.cs` (repository only, outside the package) holds the version, the update date, the
+category and the description; the guid is `ServerMeshSetupWindow.AddOnGuid`, which the Setup window uses too. The
+package carries an empty, extensionless file named after its guid — that is how the Addon Manager recognises an
+installed add-on, so the guid must never change once published, and the marker and the manifest's `guid` are written
+from the same constant so they cannot drift. The marker sits at the add-on's root (`Assets/ServerMeshing/`), because
+the Manager moves, and on an update deletes, the folder that holds it; up to 0.99.0 it sat in `Mesh/`. The builder also
+gives the marker and the documentation snapshot fixed guids (0.98.1's), so a package imported over an earlier one
+updates them where they are.
 
 `python make-screenshots.py` redraws `screenshot.png`. The README is edited by hand.
 

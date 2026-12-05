@@ -26,10 +26,12 @@ using System.Net.Sockets;
 using System.Reflection;
 using Cysharp.Threading.Tasks;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
+    [NoAutoStaticsCleanup] // reflection lookups of the kit
     public class MeshMapSpawnNetworkManager : MapSpawnNetworkManager
     {
         [Header("Server Meshing")]

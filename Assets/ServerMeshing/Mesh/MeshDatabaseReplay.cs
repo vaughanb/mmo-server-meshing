@@ -15,10 +15,12 @@ using System.Collections.Generic;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshDatabaseReplay: which database requests may be sent twice, and how a request packet starts.</summary>
+    [NoAutoStaticsCleanup] // a lookup of the kit's constants
     public static class MeshDatabaseReplay
     {
         private static HashSet<ushort> s_readTypes;

@@ -175,7 +175,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             if (rule == null)
             {
                 rule = CreateInstance<MeshGameplayRule>();
-                AssetDatabase.CreateAsset(rule, AssetDatabase.GenerateUniqueAssetPath("Assets/ServerMeshing/MeshGameplayRule.asset"));
+                AssetDatabase.CreateAsset(rule, AssetDatabase.GenerateUniqueAssetPath(DefaultGameplayRulePath));
                 AssetDatabase.SaveAssets();
             }
             GameObject contents = PrefabUtility.LoadPrefabContents(prefabPath);

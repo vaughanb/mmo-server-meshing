@@ -48,7 +48,11 @@ right for a sandbox where towns can appear anywhere.
 
 ## 3. Prerequisites
 
-- The add-on folder `Assets/ServerMeshing/` (it compiles into the game assembly; no asmdef needed).
+- The add-on's folder: `Assets/ServerMeshing/` when the package is imported by hand, `Assets/OpenMMORPG_addons/MMO/Server Meshing/`
+  when the kit's Add-on Manager installs it (it compiles into the game assembly either way; no asmdef needed). The
+  Manager deletes that folder before it imports an update, so keep the game's own assets out of it: the Setup window
+  creates the world registry in `Assets/`, and Validate lists a registry or gameplay rule it finds inside (§4.3).
+  Up to 0.99.0 a Manager install moved only `Mesh/`, and the docs and README stayed in `Assets/ServerMeshing/`.
 - OpenMMORPG v1.6.9 (2026-12-04) or later (DESIGN.md 1.61; up to 0.98.1 the add-on needed v1.3.0). Since 1.61 it calls
   what the kit added after v1.3.0: the storage handlers' `RemovePlayerStorage` and `RemoveGuildStorage` (1.5.3), the
   login's `WithRequestLimit` (1.5.1) and `GenericUtils.FindObjects` (1.6.0), and it is compiled against v1.6.9 only.
@@ -92,7 +96,9 @@ Open **Tools ▸ Open MMORPG ▸ Server Meshing ▸ Setup** in the editor. The w
 
 ### 4.1 Create the world registry
 
-Panel 1: **Create registry asset** (or pick an existing `MeshWorldRegistry`). One registry for the whole world.
+Panel 1: **Create registry asset** (or pick an existing `MeshWorldRegistry`). One registry for the whole world. It is
+created as `Assets/ServerMeshWorld.asset`; move it anywhere but into the add-on's folder (§3). Up to 0.99.0 it was
+created in `Assets/ServerMeshing/`, which is the add-on's folder from 0.99.1: Validate offers to move it (§4.3).
 
 ### 4.2 Cut a map into cells
 
@@ -162,13 +168,14 @@ override of a script it does not own. A component whose source lies in the kit o
 | Check | What Fix does |
 |---|---|
 | `DISABLE_ADDRESSABLES` on the Windows/Mac/Linux and Dedicated Server targets, and in the active build profile (§3) | **Add define** appends it to that target's Scripting Define Symbols (or the profile's Scripting Defines); Unity recompiles |
+| No world registry or gameplay rule of the game's inside the add-on's folder, the one holding its guid marker (§3) | **Move to Assets/** moves it to `Assets/`, numbered if the name is taken; it keeps its guid, so every reference holds. The console warns of one too, once an editor session, after a domain reload |
 | `MapNetworkManager` → `MeshMapNetworkManager` | Swaps the component's script on the prefab. Every serialized field is kept (the subclass adds fields, removes none). |
 | `LoginNetworkManager` → `MeshLoginNetworkManager` | same |
 | `CentralNetworkManager` → `MeshCentralNetworkManager` | same |
 | `MapSpawnNetworkManager` → `MeshMapSpawnNetworkManager` | same |
 | `PlayerCharacterEntity` → `MeshPlayerCharacterEntity`, `MonsterCharacterEntity` → `MeshMonsterCharacterEntity`, `MonsterActivityComponent` → `MeshMonsterActivityComponent`, `DefaultCharacterAttackComponent` → `MeshCharacterAttackComponent`, `DefaultCharacterUseSkillComponent` → `MeshCharacterUseSkillComponent`, `DefaultCharacterChargeComponent` → `MeshCharacterChargeComponent`, `HarvestableEntity` → `MeshHarvestableEntity` | same, on every prefab that carries them |
 | World registry assigned on each manager | Assigns the registry from panel 1 |
-| Game instance gameplay rule is a `MeshGameplayRule` | Assigns one (creates the asset if none exists) |
+| Game instance gameplay rule is a `MeshGameplayRule` | Assigns one (creates `Assets/MeshGameplayRule.asset` if none exists) |
 | Server target frame rate ≤ 60 | Sets 60 |
 | Map info of each layout in the game database; its scene in the build settings | reported; do it in the database asset / build settings |
 | Dynamic maps: base cells that can never split, `minCellSize` under the band, the worst-case band neighbours and links, the spawners' `servedCells`, the settings the central checks at start (§6a.3) | **Raise to band** for `minCellSize`; the rest reported |
@@ -1006,6 +1013,7 @@ This chapter runs the test rig, which lives in the source repository
 | Symptom | Look at |
 |---|---|
 | The build stops with `Server Meshing needs the scripting define DISABLE_ADDRESSABLES`, or `MountType` has no `GetPrefab` (CS1929) and `GameSpawnArea.Spawn` misses `destroyRespawnDelay` (CS7036) | The build target has no `DISABLE_ADDRESSABLES` (§3); usually the Dedicated Server target, whose defines are separate from Windows'. Validate's **Add define**, or add it by hand. |
+| After an update through the Add-on Manager the managers' registry field is empty (Missing) | The registry was inside the add-on's folder, which the update deleted (§3). Restore it from the system's recycle bin or version control into `Assets/`, outside that folder. From 0.99.1 Validate flags a registry there, and the console warns of it, before it is lost. |
 | A cell logs `No layout for map` and runs single-server | The map has no layout in the registry, or the registry is not assigned on `MeshMapNetworkManager`. |
 | `No map server registered for zone peer key` | The neighbour is not up (asleep, crashed, or its channel id does not match a cell id). With sleeping on, the central logs `Waking cell …`. |
 | Players see nobody across the line | Band width, `enableBorderGhosting`, or the link port (map port + `meshLinkPortOffset`) blocked. |
@@ -1037,7 +1045,11 @@ From a script, `python Tools/ServerMeshing/regress.py --package` asks the open e
 to the play runner, outside Play).
 
 The package carries an empty, extensionless file named after the add-on's guid; the Addon Manager uses it to spot an
-installed add-on, so the guid never changes once published. Version, update date, guid and description live in
+installed add-on, so the guid never changes once published. It sits at the add-on's root (`Assets/ServerMeshing/`), the
+folder the Manager moves to `Assets/OpenMMORPG_addons/MMO/Server Meshing/` and deletes before an update; up to 0.99.0 it
+sat in `Mesh/`. The builder makes the marker and the docs snapshot for each build under the same asset guids (the ones
+0.98.1 shipped), so a package imported by hand over an earlier version updates them where they are instead of
+adding a second marker (over 0.98.1 the marker stays in `Mesh/` until the next update through the Manager). Version, update date, guid and description live in
 `Build/Editor/ServerMeshPackageBuilder.cs`. Batch mode:
 
 ```

@@ -12,12 +12,14 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshLayoutOverride applies the MESH_LAYOUT_OVERRIDE rig toggle to a world registry.</summary>
-    public static class MeshLayoutOverride
+    [AutoStaticsCleanup] // the copies follow the environment, which the rig sets for each Play
+    public static partial class MeshLayoutOverride
     {
         public const string ENV = "MESH_LAYOUT_OVERRIDE";
         public const string ENV_CELL_MODE = "MESH_CELL_MODE";

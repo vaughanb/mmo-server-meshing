@@ -18,6 +18,7 @@
 // the meter runs on the main thread, and nothing on the per-frame or per-tick path allocates.
 using System.Text;
 using Cysharp.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
@@ -476,7 +477,8 @@ namespace MultiplayerARPG.MMO.Mesh
     /// MeshWorkProbe hooks the process's player loop once and feeds a <see cref="MeshWorkMeter"/>; the map server takes
     /// one window every probe window (its load-report cadence) and shows the latest in the Mesh stats line.
     /// </summary>
-    public static class MeshWorkProbe
+    [AutoStaticsCleanup] // UniTask rebuilds its player loop when Play starts, so the meter hooks into it again
+    public static partial class MeshWorkProbe
     {
         private static MeshWorkMeter s_meter;
 

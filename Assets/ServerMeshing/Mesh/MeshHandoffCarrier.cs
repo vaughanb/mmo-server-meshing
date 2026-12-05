@@ -14,6 +14,7 @@
 using System;
 using System.Collections.Generic;
 using LiteNetLib.Utils;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
@@ -35,6 +36,7 @@ namespace MultiplayerARPG.MMO.Mesh
     }
 
     /// <summary>MeshHandoffCarriers collects the carriers' bytes for a handoff and gives them back on arrival.</summary>
+    [NoAutoStaticsCleanup] // the built-in carriers are constant, filled by their initializer, and the other list is scratch
     public static class MeshHandoffCarriers
     {
         private static readonly List<IMeshHandoffCarrier> s_found = new List<IMeshHandoffCarrier>();

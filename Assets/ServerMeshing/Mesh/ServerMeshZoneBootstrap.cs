@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
@@ -8,7 +9,8 @@ namespace MultiplayerARPG.MMO.Mesh
     /// arguments the server's channel id names its cell (the map-spawner convention).
     /// Attach to a persistent GameObject in the map scene.
     /// </summary>
-    public class ServerMeshZoneBootstrap : MonoBehaviour
+    [AutoStaticsCleanup] // a scene object of one Play
+    public partial class ServerMeshZoneBootstrap : MonoBehaviour
     {
         /// <summary>The grid coordinate given on the command line, or (-1,-1).</summary>
         public Vector2Int AssignedZoneCoord { get; private set; } = new Vector2Int(-1, -1);

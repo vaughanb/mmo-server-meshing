@@ -7,6 +7,7 @@
 // Docs/ServerMeshing/SETUP.md is the written version of the same steps.
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,12 +15,15 @@ using UnityEngine.SceneManagement;
 
 namespace MultiplayerARPG.MMO.Mesh.Editor
 {
+    [NoAutoStaticsCleanup] // editor only: the script lookup and the swap table
     public partial class ServerMeshSetupWindow : EditorWindow
     {
-        private const string DefaultRegistryPath = "Assets/ServerMeshing/ServerMeshWorld.asset";
+        // The game's assets the window creates go outside the add-on's folder, which an Add-on Manager update deletes
+        // (ServerMeshSetupWindow_Location.cs).
+        private const string DefaultRegistryPath = "Assets/ServerMeshWorld.asset";
+        private const string DefaultGameplayRulePath = "Assets/MeshGameplayRule.asset";
         private const string KitFolder = "Assets/OpenMMORPG/";           // the kit's own prefabs are not the game's: not validated
         private const string KitDemoFolder = "Assets/OpenMMORPG/Demo/";  // ...except its demo, which a game built on it runs as its own
-        private const string AddOnFolder = "Assets/ServerMeshing/";       // the add-on's own test prefabs: validated like the game's
 
         private MeshWorldRegistry _registry;
         private BaseMapInfo _mapInfo;
@@ -98,18 +102,11 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
         private void DrawRegistryPanel()
         {
             EditorGUILayout.LabelField("1. World registry", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("One asset describes the whole world: every meshed map, its placement in the shared frame and its cut into cells. Every server and the client read it.", MessageType.None);
+            EditorGUILayout.HelpBox("One asset describes the whole world: every meshed map, its placement in the shared frame and its cut into cells. Every server and the client read it. " +
+                $"It is created as {DefaultRegistryPath}; move it anywhere but into the add-on's own folder, which an update through the Add-on Manager replaces.", MessageType.None);
             _registry = (MeshWorldRegistry)EditorGUILayout.ObjectField("Registry", _registry, typeof(MeshWorldRegistry), false);
             if (_registry == null && GUILayout.Button("Create registry asset"))
-            {
-                MeshWorldRegistry created = CreateInstance<MeshWorldRegistry>();
-                string dir = System.IO.Path.GetDirectoryName(DefaultRegistryPath);
-                if (!AssetDatabase.IsValidFolder(dir))
-                    AssetDatabase.CreateFolder("Assets", "ServerMeshing");
-                AssetDatabase.CreateAsset(created, AssetDatabase.GenerateUniqueAssetPath(DefaultRegistryPath));
-                AssetDatabase.SaveAssets();
-                _registry = created;
-            }
+                _registry = CreateRegistry();
             if (_registry != null)
             {
                 if (!EditorApplication.isPlayingOrWillChangePlaymode)
@@ -373,6 +370,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             _checks.Clear();
             _serverInstances = null;   // a swap may have just made one
             AddDefineChecks();         // registry or not: without the define the add-on does not compile for that target
+            AddLocationChecks();       // registry or not: the game's assets an Add-on Manager update would delete
             if (_registry == null)
             {
                 _checks.Add(new Check { ok = false, text = "No world registry: create one in panel 1." });

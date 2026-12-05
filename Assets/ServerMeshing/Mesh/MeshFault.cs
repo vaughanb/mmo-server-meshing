@@ -8,11 +8,13 @@
 // markers at every scenario start. Unset toggles change nothing.
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshFault holds the fault toggles' keys, their pure predicates and the one helper that fires them.</summary>
-    public static class MeshFault
+    [AutoStaticsCleanup] // the toggles are read from the environment, which the rig sets for each Play
+    public static partial class MeshFault
     {
         public const string DieOnNotice = "MESH_FAULT_DIE_ON_NOTICE";
         public const string DieOnPrewarm = "MESH_FAULT_DIE_ON_PREWARM";

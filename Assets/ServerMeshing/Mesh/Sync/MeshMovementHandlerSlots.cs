@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG.MMO.Mesh.Sync
 {
@@ -15,6 +16,7 @@ namespace MultiplayerARPG.MMO.Mesh.Sync
     /// changed is never overwritten, and a kit handler is never written back into it. A record keeps the kit's original
     /// handler, even after one layer replaced another. Main thread only.
     /// </summary>
+    [NoAutoStaticsCleanup] // a weak table keyed by manager, which a new Play's managers never find, and its constant callback
     public sealed class MeshMovementHandlerSlots
     {
         private static readonly ConditionalWeakTable<BaseGameNetworkManager, MeshMovementHandlerSlots> s_byManager =

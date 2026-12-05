@@ -13,8 +13,13 @@
 //                                                          repository too: it needs the repository's layout and BaseDemo.
 //
 // The package carries an empty, extensionless marker file named after the add-on's guid — that is how the Addon Manager
-// recognises an installed add-on, so the marker name and the "guid" field in package.json must stay in step. The README.md
-// and screenshot.png beside dist/ are authored by hand and are left alone here.
+// recognises an installed add-on, so the marker name and the "guid" field in package.json must stay in step (both are
+// ServerMeshSetupWindow.AddOnGuid). It sits at the add-on's root, because the Manager moves the folder holding it to
+// Assets/OpenMMORPG_addons/<category>/<name> and deletes that folder before an update (0.99.0 and before kept it in Mesh/,
+// so the docs and the README stayed behind in Assets/ServerMeshing). The marker and the docs snapshot are made here for
+// each build, with the guids 0.98.1 shipped them under: a package import updates an asset whose guid the project has where
+// it stands, so an import over an earlier version replaces them instead of adding a second marker or a renamed copy. The
+// README.md and screenshot.png beside dist/ are authored by hand and are left alone here.
 //
 // Dependencies are NOT followed (the add-on references the kit): the target project must have the kit installed. The docs
 // snapshot is copied into Assets for the export and removed again, so the canonical copies stay outside Assets.
@@ -36,7 +41,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
     {
         // Release metadata. Version is the add-on version reported by the Addon Manager; UpdateDate drives its recency
         // filter and "New" badge, and is bumped by hand with the version rather than tracking the build clock.
-        public const string Version = "0.99.0";
+        public const string Version = "0.99.1";
         public const string UpdateDate = "2026-12-05";
 
         // Where the published packages will be fetched from. The Addon Manager downloads "packageUrl" verbatim, so this
@@ -45,6 +50,17 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
 
         private const string AddOnRoot = "Assets/ServerMeshing";
         private const string DocsSnapshot = AddOnRoot + "/Documentation";
+
+        // The guids the files this builder makes are exported under, the same in every build (0.98.1's: the version the
+        // Addon Manager listed when 0.99.1 was built): the marker, the Documentation folder and the three docs.
+        private const string MarkerMetaGuid = "b0a9cd19947fe5d41a728a94b7104902";
+        private static readonly (string name, string guid)[] DocsSnapshotGuids =
+        {
+            ("Documentation", "46595b1173d1b7b40b8caf461eb6a549"),
+            ("SETUP.md", "15dd1f29836fac045a7a5ceea4486ceb"),
+            ("DESIGN.md", "43190973abf9e4a47b2eaad97a6e0fb5"),
+            ("MULTIHOST.md", "67f6c8086bd0db449b7a577cb885337b"),
+        };
 
         // The categories the Addon Manager filters on; anything else is shown as "Uncategorized" and hidden from filters.
         private static readonly string[] Categories =
@@ -57,7 +73,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
         {
             Folder = "ServerMeshing",
             Name = "Server Meshing",
-            Guid = "87f3a860-3714-407a-8bd2-3ae097a78867",
+            Guid = ServerMeshSetupWindow.AddOnGuid,
             Category = "MMO",
             Description =
                 "Splits a map across several map-server processes (\"cells\") with seamless handoff, ghosting across cell " +
@@ -75,8 +91,8 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
                 "kit file. Needs OpenMMORPG v1.6.9 or later: the add-on does not compile on an " +
                 "older kit (see the README), or on a build target without the DISABLE_ADDRESSABLES scripting define. Includes a Setup window that validates a project, judges " +
                 "every Dynamic map's cut and settings before anything starts, and fixes what it can.",
-            // The marker sits inside Mesh/ so it lands with the code wherever the Addon Manager installs the add-on.
-            MarkerFolder = AddOnRoot + "/Mesh",
+            // The marker sits at the root, so the Addon Manager moves Mesh/, Documentation/ and the README together.
+            MarkerFolder = AddOnRoot,
             ExportPaths = new[] { AddOnRoot + "/Mesh", DocsSnapshot, AddOnRoot + "/README.md" },
         };
 
@@ -119,6 +135,9 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
         public static string BuildAddOn()
         {
             CopyFiles(Path.Combine(ProjectRoot(), "Docs", "ServerMeshing"), DocsSnapshot, "SETUP.md", "DESIGN.md", "MULTIHOST.md");
+            WriteMeta(DocsSnapshot, DocsSnapshotGuids[0].guid, "folderAsset: yes\nDefaultImporter");
+            for (int i = 1; i < DocsSnapshotGuids.Length; ++i)
+                WriteMeta(DocsSnapshot + "/" + DocsSnapshotGuids[i].name, DocsSnapshotGuids[i].guid, "TextScriptImporter");
             try
             {
                 return Export(MeshAddon);
@@ -147,6 +166,7 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             string markerAssetPath = addon.MarkerFolder + "/" + addon.Guid;
             string markerFile = Path.Combine(ProjectRoot(), markerAssetPath.Replace('/', Path.DirectorySeparatorChar));
             File.WriteAllBytes(markerFile, new byte[0]);
+            WriteMeta(markerAssetPath, MarkerMetaGuid, "DefaultImporter");
             try
             {
                 AssetDatabase.Refresh();
@@ -307,6 +327,14 @@ namespace MultiplayerARPG.MMO.Mesh.Editor
             Directory.CreateDirectory(to);
             foreach (string name in names)
                 File.Copy(Path.Combine(from, name), Path.Combine(to, name), true);
+        }
+
+        /// <summary>WriteMeta writes the .meta of a file or folder this builder makes, so it is imported under a fixed guid.</summary>
+        private static void WriteMeta(string assetPath, string guid, string importer)
+        {
+            string meta = Path.Combine(ProjectRoot(), assetPath.Replace('/', Path.DirectorySeparatorChar)) + ".meta";
+            File.WriteAllText(meta, "fileFormatVersion: 2\nguid: " + guid + "\n" + importer + ":\n  externalObjects: {}\n  userData: \n" +
+                "  assetBundleName: \n  assetBundleVariant: \n", new UTF8Encoding(false));
         }
 
         private static void RemoveTree(string assetPath)

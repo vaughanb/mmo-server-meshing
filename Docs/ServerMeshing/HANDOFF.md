@@ -1,7 +1,7 @@
 # Handoff — 2026-12-05
 
 Where the work stands, how to get it running on another machine, and what is left. The design record
-([DESIGN.md](DESIGN.md), version 1.62) has the full reasoning and measurements; this note is the short path in.
+([DESIGN.md](DESIGN.md), version 1.63) has the full reasoning and measurements; this note is the short path in.
 
 ## What was done
 
@@ -248,6 +248,14 @@ Where the work stands, how to get it running on another machine, and what is lef
     is sent as a container, its building-only rotation and receiver-only age listed, and the grid is shaped to
     `LayerCount` arrays of columns × rows before it is written. `MeshMessageBranchTests` round-trips every `GhostKind`
     by hand. No message changed.
+39. **0.99.1: Unity 6.7 and the Add-on Manager (DESIGN 1.63).** On Unity 6.7 the add-on gives no warning: each of the 18
+    types with statics says whether they reset when Play starts (6 reset, 12 kept, each with its reason), and the two
+    code-only factory fields are `[NonSerialized]`. It compiles clean on 6.0 and 6.7 too, but runs only on 6000.3 so far.
+    The guid marker sits at the add-on's root, so the Add-on Manager moves the whole add-on, and the Setup window
+    creates the registry and the gameplay rule in `Assets/`, outside the folder the Manager deletes on an update;
+    Validate and the console flag one inside, with a Fix that moves it. A probe of the Manager's install and update
+    ran a fresh install, an update from 0.98.1 and a hand import over 0.98.1. Left: four `static readonly`
+    environment flags keep their first value with domain reload off.
 38. **Release 0.99.0 (DESIGN 1.62).** The package requires OpenMMORPG v1.6.9 and says what the kit now asks of every
     server (the `serverSecret`). It was imported into a scratch project holding only the kit's v1.6.9 tag: 0 compiler
     errors, and the Setup window's Validate and every Fix ran on the kit's demo as on v1.3.0 (105 of 106 ok, the map

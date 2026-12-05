@@ -3,11 +3,13 @@
 // cannot be reproduced at will, so without the stack it cannot be traced at all.
 using System.Text;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshExceptionTrace writes the stack of every exception Unity logs on the main thread into the kit's log.</summary>
+    [NoAutoStaticsCleanup] // the flag says whether Unity's log event holds the hook, and that event keeps it between Plays
     public static class MeshExceptionTrace
     {
         /// <summary>The longest line written: a runaway stack would otherwise swamp the log.</summary>

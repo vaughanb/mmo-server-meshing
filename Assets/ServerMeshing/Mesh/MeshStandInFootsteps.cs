@@ -10,10 +10,12 @@
 using System.Reflection;
 using Insthync.AudioManager;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
+    [NoAutoStaticsCleanup] // reflection lookups of the kit
     public sealed class MeshStandInFootsteps : MonoBehaviour
     {
         private static readonly FieldInfo s_currentSettings = typeof(CharacterFootstepSoundComponent).GetField("currentFootstepSettings", BindingFlags.Instance | BindingFlags.NonPublic);

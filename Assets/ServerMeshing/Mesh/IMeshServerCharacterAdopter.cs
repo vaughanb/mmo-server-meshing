@@ -5,6 +5,7 @@
 // carries the bytes. Without an adopter registered, server-owned characters stay where they are (and count as
 // stragglers in the drain gate).
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
@@ -30,7 +31,8 @@ namespace MultiplayerARPG.MMO.Mesh
     }
 
     /// <summary>MeshServerCharacterAdopters is the registry of adopters a process uses (registered at start, read by the mesh).</summary>
-    public static class MeshServerCharacterAdopters
+    [AutoStaticsCleanup] // adopters register in a Play (often scene objects): empty when the next one starts
+    public static partial class MeshServerCharacterAdopters
     {
         private static readonly List<IMeshServerCharacterAdopter> s_adopters = new List<IMeshServerCharacterAdopter>();
 

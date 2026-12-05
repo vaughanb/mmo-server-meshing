@@ -13,10 +13,12 @@
 
 using System.Collections.Generic;
 using Insthync.ManagedUpdating;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
+    [NoAutoStaticsCleanup] // a constant table, filled by its initializer
     public static class GhostSuppression
     {
         // Server-driver IManagedUpdate components to silence on a ghost (by type name, to avoid hard refs).

@@ -6,10 +6,12 @@
 // script instance lives, destroyed or not. The numbers mean nothing outside this process and are not Unity's.
 using System.Runtime.CompilerServices;
 using System.Threading;
+using Unity.Scripting.LifecycleManagement;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
     /// <summary>MeshObjectId gives a Unity object a number of its own for this process (see the top of this file).</summary>
+    [NoAutoStaticsCleanup] // an object keeps its number while it lives, and assets live across Plays
     public static class MeshObjectId
     {
         private sealed class Number { public int value; }

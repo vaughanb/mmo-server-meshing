@@ -21,7 +21,9 @@ namespace MultiplayerARPG.MMO.Mesh
         /// <summary>Inner is the factory whose transports are wrapped; when null, Build adds the kit's default factory and keeps it here.</summary>
         public BaseTransportFactory Inner;
 
+        // Set from code only (the manager, right after adding this): MeshSendMeter is not [Serializable], so it was never saved.
         /// <summary>Meter is the send meter every built transport records into.</summary>
+        [NonSerialized]
         public MeshSendMeter Meter;
 
         /// <summary>Timed makes every built transport also time each server send inside the inner transport.</summary>

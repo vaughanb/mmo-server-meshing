@@ -21,10 +21,12 @@ using LiteNetLib;
 using System.Net.Sockets;
 using LiteNetLib.Utils;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
+    [NoAutoStaticsCleanup] // reflection lookups of the kit, a scratch writer, and a kill timer only a player build sets
     public partial class MeshMapNetworkManager : MapNetworkManager
     {
         [Header("Spike 2 — Client Migration")]

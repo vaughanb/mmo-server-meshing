@@ -19,11 +19,13 @@ using System.Collections;
 using System.Collections.Generic;
 using Insthync.CameraAndInput;
 using LiteNetLibManager;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace MultiplayerARPG.MMO.Mesh
 {
-    public class ClientMigrationController : MonoBehaviour
+    [AutoStaticsCleanup] // the last hop's result, the counters and a game's stand-in keeper belong to one Play
+    public partial class ClientMigrationController : MonoBehaviour
     {
         /// <summary>Last measured migration, for automated tests / tooling.</summary>
         public struct Result
